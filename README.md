@@ -377,6 +377,19 @@ axisToChannelName("R1"); // "roll"
 | R2   | pitch        | Forward/backward tilt     |
 | A1   | suck         | Suction/valve             |
 
+## Standalone Funscript Preview
+
+Open [eroscripts-funscript-preview.html](./dist/eroscripts-funscript-preview.html) directly in a browser to merge scripts and export Funscript v1.0, v1.1, v2, PNG, or SVG previews. The file works offline with no external dependencies.
+
+Rebuild the checked-in HTML after editing the library or `tools/funscript-preview/`:
+
+```sh
+bun install
+bun run build:html
+```
+
+The builder inlines the global funlib bundle, plain JavaScript controls, and styles without minifying them. Commit the regenerated HTML alongside source changes.
+
 ## Browser Usage (IIFE)
 
 For browser environments without a bundler:

@@ -30,10 +30,11 @@
     "src"
   ],
   "scripts": {
+    "build:html": "bun tools/funscript-preview/build.ts",
     "build:iife": "bun build src/iife.ts --target browser --outdir dist --format iife",
     "build:esm": "bun build src/index.ts --target browser --outfile dist/funlib.js --format esm",
     "build:dts": "bunx dts-bundle-generator -o dist/funlib.d.ts src/index.ts",
-    "build": "bun run build:esm && bun run build:dts",
+    "build": "bun run build:esm && bun run build:dts && bun run build:html",
     "fix": "bun fmt && bun check && bun lint --fix"
   },
   "peerDependencies": {
