@@ -1,6 +1,6 @@
 import type { FunChapter, Funscript } from "..";
 import type { ms } from "../types";
-import { oklch2hex } from "colorizr";
+import { oklch2hex } from "../utils/colors";
 import { FunAction } from "..";
 import { channelNameToAxis, speedToHexCached } from "../utils/converter";
 import {
@@ -18,7 +18,7 @@ import { lerp } from "../utils/misc";
 const CHAPTER_COLORS = Array.from({ length: 15 })
   .fill(0)
   .map((_, i, a) => (i * 720) / a.length + 30)
-  .map((h) => oklch2hex({ l: 0.9, c: 0.25, h: h % 360 }));
+  .map((h) => oklch2hex([0.9, 0.25, h % 360]));
 
 /**
  * Generate a color for a chapter based on its index.

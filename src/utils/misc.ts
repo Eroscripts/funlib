@@ -1,7 +1,7 @@
 import type { FunAction } from "..";
 import type { mantissaText, pos, speed } from "../types";
 
-export { oklch2rgb } from "colorizr";
+export { oklch2rgb } from "./colors";
 
 export function clamp(value: number, left: number, right: number) {
   return Math.max(left, Math.min(right, value));

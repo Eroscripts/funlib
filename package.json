@@ -40,7 +40,6 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "colorizr": "^3.0.7",
     "jszip": "^3.10.1"
   },
   "devDependencies": {

@@ -9,7 +9,7 @@ import type {
   speed,
   timeSpan,
 } from "../types";
-import { oklch2hex } from "colorizr";
+import { oklch2hex } from "./colors";
 import { clamplerp, compareWithOrder } from "./misc";
 
 export function timeSpanToMs(timeSpan: timeSpan): ms {
@@ -267,7 +267,7 @@ export function speedToOklch(speed: speed, useAlpha = false) {
       )
     : 1;
 
-  return [l, c, h, a];
+  return [l, c, h, a] as const;
 }
 /**
  * in css:
@@ -286,8 +286,7 @@ export function speedToOklchText(speed: speed, useAlpha = false) {
 }
 
 export function speedToHex(speed: speed) {
-  const [l, c, h] = speedToOklch(speed);
-  return oklch2hex({ l, c, h });
+  return oklch2hex(speedToOklch(speed));
 }
 
 const hexCache = new Map<speed, string>();
