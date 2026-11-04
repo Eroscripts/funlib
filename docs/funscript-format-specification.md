@@ -6,10 +6,7 @@
   "metadata": {
     "title": "Example Script",
     "creator": "John Doe",
-    "tags": [
-      "non-vr",
-      "animation"
-    ],
+    "tags": ["non-vr", "animation"],
     "topic_url": "https://example.com/topic",
     "duration": 180.017,
     "durationTime": "00:03:00.017"
@@ -30,9 +27,11 @@
 ```
 
 Both scripts with just `actions` or `channels` are valid.
+
 ```json
 { "actions": [{ "at": 0, "pos": 50 }] }
 ```
+
 ```json
 { "channels": { "stroke": { "actions": [{ "at": 0, "pos": 50 }] } } }
 ```

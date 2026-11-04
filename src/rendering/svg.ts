@@ -1,92 +1,98 @@
-import type { FunChapter, Funscript } from '..'
-import type { ms } from '../types'
-import { oklch2hex } from 'colorizr'
-import { FunAction } from '..'
-import { channelNameToAxis, speedToHexCached } from '../utils/converter'
-import { actionsToLines, actionsToZigzag, mergeLinesSpeed, toStats } from '../utils/manipulations'
-import { lerp } from '../utils/misc'
+import type { FunChapter, Funscript } from "..";
+import type { ms } from "../types";
+import { oklch2hex } from "colorizr";
+import { FunAction } from "..";
+import { channelNameToAxis, speedToHexCached } from "../utils/converter";
+import {
+  actionsToLines,
+  actionsToZigzag,
+  mergeLinesSpeed,
+  toStats,
+} from "../utils/manipulations";
+import { lerp } from "../utils/misc";
 
 /**
  * Chapter colors: 8 OKLCH colors cycling through the color wheel (45° apart).
  * Starting at red, going through orange, yellow, green, cyan, blue, purple, magenta.
  */
-const CHAPTER_COLORS = Array.from({ length: 15 }).fill(0)
-  .map((_, i, a) => i * 720 / a.length + 30)
-  .map(h => oklch2hex({ l: 0.9, c: 0.25, h: h % 360 }))
+const CHAPTER_COLORS = Array.from({ length: 15 })
+  .fill(0)
+  .map((_, i, a) => (i * 720) / a.length + 30)
+  .map((h) => oklch2hex({ l: 0.9, c: 0.25, h: h % 360 }));
 
 /**
  * Generate a color for a chapter based on its index.
  */
 export function chapterIndexToColor(index: number): string {
-  return CHAPTER_COLORS[index % CHAPTER_COLORS.length]
+  return CHAPTER_COLORS[index % CHAPTER_COLORS.length];
 }
 
 export interface SvgOptions {
   // rendering
   /** width of graph lines */
-  lineWidth?: number
+  lineWidth?: number;
   /** text to display in the header */
-  title?: ((script: Funscript, suggested: string) => string) | string | null
+  title?: ((script: Funscript, suggested: string) => string) | string | null;
   /** text to display in the left square */
-  icon?: ((script: Funscript, suggested: string) => string) | string | null
+  icon?: ((script: Funscript, suggested: string) => string) | string | null;
   /** font to use for text */
-  font?: string
+  font?: string;
   /** font to use for axis text */
-  iconFont?: string
+  iconFont?: string;
   /** halo around text */
-  halo?: boolean
+  halo?: boolean;
   /** replace title heatmap with solid color */
-  solidTitleBackground?: boolean
+  solidTitleBackground?: boolean;
   /** opacity of the graph background (heatmap) */
-  graphOpacity?: number
+  graphOpacity?: number;
   /** opacity of the title background (heatmap) */
-  titleOpacity?: number
+  titleOpacity?: number;
   /** heatmap precition */
-  mergeLimit?: number
+  mergeLimit?: number;
   /** normalize actions before rendering */
-  normalize?: boolean
+  normalize?: boolean;
   /** truncate title with ellipsis if too long */
-  titleEllipsis?: boolean
+  titleEllipsis?: boolean;
   /** move title to separate line, doubling header height */
-  titleSeparateLine?: boolean | 'auto'
+  titleSeparateLine?: boolean | "auto";
 
   // sizing
   /** width of funscript axis */
-  width?: number
+  width?: number;
   /** height of funscript axis */
-  height?: number
+  height?: number;
   /** height of header */
-  titleHeight?: number
+  titleHeight?: number;
   /** spacing between header and graph */
-  titleSpacing?: number
+  titleSpacing?: number;
   /** width of funscript axis */
-  iconWidth?: number
+  iconWidth?: number;
   /** margin between funscript axis and graph */
-  iconSpacing?: number
+  iconSpacing?: number;
   /** duration in milliseconds. Set to 0 to use script.actualDuration */
-  durationMs?: ms | 0
+  durationMs?: ms | 0;
   /** display chapter bar at the top of the heatmap */
-  showChapters?: boolean
+  showChapters?: boolean;
   /** height of chapter bar in pixels */
-  chapterHeight?: number
+  chapterHeight?: number;
   /** layer chapters to avoid overlap */
-  chapterLayers?: boolean
+  chapterLayers?: boolean;
 }
 /** y between one axis G and the next */
-const SPACING_BETWEEN_AXES = 0
+const SPACING_BETWEEN_AXES = 0;
 /** y between one funscript and the next */
-const SPACING_BETWEEN_FUNSCRIPTS = 4
+const SPACING_BETWEEN_FUNSCRIPTS = 4;
 /** padding around the svg, reduces width and adds to y */
-const SVG_PADDING = 0
+const SVG_PADDING = 0;
 
-const HANDY_ICON = '☞'
+const HANDY_ICON = "☞";
 
 export const svgDefaultOptions: Required<SvgOptions> = {
   title: null,
   icon: null,
   lineWidth: 0.5,
-  font: 'Arial, sans-serif',
-  iconFont: 'Consolas, monospace',
+  font: "Arial, sans-serif",
+  iconFont: "Consolas, monospace",
   halo: true,
   solidTitleBackground: false,
   graphOpacity: 0.2,
@@ -94,7 +100,7 @@ export const svgDefaultOptions: Required<SvgOptions> = {
   mergeLimit: 500,
   normalize: true,
   titleEllipsis: true,
-  titleSeparateLine: 'auto',
+  titleSeparateLine: "auto",
   width: 690,
   height: 52,
   titleHeight: 20,
@@ -105,22 +111,22 @@ export const svgDefaultOptions: Required<SvgOptions> = {
   showChapters: true,
   chapterHeight: 10,
   chapterLayers: true,
-}
+};
 
 export type SvgSubOptions<K extends keyof SvgOptions> = {
-  [P in K]-?: Required<SvgOptions & { durationMs?: ms }>[P]
-}
+  [P in K]-?: Required<SvgOptions & { durationMs?: ms }>[P];
+};
 
-const isBrowser = typeof document !== 'undefined'
+const isBrowser = typeof document !== "undefined";
 
 export function textToSvgLength(text: string, font: string) {
-  if (!isBrowser) return 0
+  if (!isBrowser) return 0;
 
-  const canvas = document.createElement('canvas')
-  const context = canvas.getContext('2d')!
-  context.font = font
-  const width = context.measureText(text).width
-  return width
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d")!;
+  context.font = font;
+  const width = context.measureText(text).width;
+  return width;
 }
 
 /**
@@ -128,33 +134,37 @@ export function textToSvgLength(text: string, font: string) {
  * Works in both browser and non-browser environments without DOM manipulation.
  */
 export function textToSvgText(text: string): string {
-  if (!text) return text
+  if (!text) return text;
 
   // Define HTML entity mappings for characters that need escaping in SVG
   const entityMap: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    '\'': '&#39;',
-    '/': '&#x2F;',
-  }
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+    "/": "&#x2F;",
+  };
 
-  return text.replace(/[&<>"'/]/g, char => entityMap[char] || char)
+  return text.replace(/[&<>"'/]/g, (char) => entityMap[char] || char);
 }
 
 /**
  * Truncates text with ellipsis to fit within the specified width.
  * Uses a simple while loop to iteratively remove characters until the text fits.
  */
-export function truncateTextWithEllipsis(text: string, maxWidth: number, font: string): string {
-  if (!text) return text
-  if (textToSvgLength(text, font) <= maxWidth) return text
+export function truncateTextWithEllipsis(
+  text: string,
+  maxWidth: number,
+  font: string,
+): string {
+  if (!text) return text;
+  if (textToSvgLength(text, font) <= maxWidth) return text;
 
-  while (text && textToSvgLength(text + '…', font) > maxWidth) {
-    text = text.slice(0, -1)
+  while (text && textToSvgLength(text + "…", font) > maxWidth) {
+    text = text.slice(0, -1);
   }
-  return text + '…'
+  return text + "…";
 }
 
 /**
@@ -163,24 +173,29 @@ export function truncateTextWithEllipsis(text: string, maxWidth: number, font: s
  */
 export function toSvgLines(
   script: Funscript,
-  ops: SvgSubOptions<'durationMs' | 'mergeLimit' | 'lineWidth'>,
-  ctx: { width: number, height: number },
+  ops: SvgSubOptions<"durationMs" | "mergeLimit" | "lineWidth">,
+  ctx: { width: number; height: number },
 ) {
-  const { lineWidth, mergeLimit, durationMs } = ops
-  const { width, height } = ctx
-  const round = (x: number) => +x.toFixed(2)
+  const { lineWidth, mergeLimit, durationMs } = ops;
+  const { width, height } = ctx;
+  const round = (x: number) => +x.toFixed(2);
 
   function lineToStroke(a: FunAction, b: FunAction) {
-    const at = (a: FunAction) => round((a.at / durationMs * (width - 2 * lineWidth)) + lineWidth)
-    const pos = (a: FunAction) => round((100 - a.pos) * (height - 2 * lineWidth) / 100 + lineWidth)
-    return `M ${at(a)} ${pos(a)} L ${at(b)} ${pos(b)}`
+    const at = (a: FunAction) =>
+      round((a.at / durationMs) * (width - 2 * lineWidth) + lineWidth);
+    const pos = (a: FunAction) =>
+      round(((100 - a.pos) * (height - 2 * lineWidth)) / 100 + lineWidth);
+    return `M ${at(a)} ${pos(a)} L ${at(b)} ${pos(b)}`;
   }
-  const lines = actionsToLines(script.actions)
-  mergeLinesSpeed(lines, mergeLimit)
+  const lines = actionsToLines(script.actions);
+  mergeLinesSpeed(lines, mergeLimit);
 
-  lines.sort((a, b) => a[2] - b[2])
+  lines.sort((a, b) => a[2] - b[2]);
   // global styles: stroke-width="${w}" fill="none" stroke-linecap="round"
-  return lines.map(([a, b, speed]) => `<path d="${lineToStroke(a, b)}" stroke="${speedToHexCached(speed)}"></path>`)
+  return lines.map(
+    ([a, b, speed]) =>
+      `<path d="${lineToStroke(a, b)}" stroke="${speedToHexCached(speed)}"></path>`,
+  );
 }
 
 /**
@@ -189,75 +204,90 @@ export function toSvgLines(
  */
 export function toSvgBackgroundGradient(
   script: Funscript,
-  { durationMs }: SvgSubOptions<'durationMs'>,
+  { durationMs }: SvgSubOptions<"durationMs">,
   linearGradientId: string,
 ) {
-  const round = (x: number) => +x.toFixed(2)
+  const round = (x: number) => +x.toFixed(2);
 
-  const lines = actionsToLines(actionsToZigzag(script.actions))
-    .flatMap((e) => {
-      const [a, b, s] = e
-      const len = b.at - a.at
-      if (len <= 0) return []
-      if (len < 2000) return [e]
-      // split into len/1000-1 periods
-      const N = ~~((len - 500) / 1000)
-      const ra = Array.from({ length: N }, (_, i) => {
-        return [
-          new FunAction({ at: lerp(a.at, b.at, i / N), pos: lerp(a.pos, b.pos, i / N) }),
-          new FunAction({ at: lerp(a.at, b.at, (i + 1) / N), pos: lerp(a.pos, b.pos, (i + 1) / N) }),
-          s,
-        ] as const
-      })
-      return ra
-    })
+  const lines = actionsToLines(actionsToZigzag(script.actions)).flatMap((e) => {
+    const [a, b, s] = e;
+    const len = b.at - a.at;
+    if (len <= 0) return [];
+    if (len < 2000) return [e];
+    // split into len/1000-1 periods
+    const N = ~~((len - 500) / 1000);
+    const ra = Array.from({ length: N }, (_, i) => {
+      return [
+        new FunAction({
+          at: lerp(a.at, b.at, i / N),
+          pos: lerp(a.pos, b.pos, i / N),
+        }),
+        new FunAction({
+          at: lerp(a.at, b.at, (i + 1) / N),
+          pos: lerp(a.pos, b.pos, (i + 1) / N),
+        }),
+        s,
+      ] as const;
+    });
+    return ra;
+  });
   // merge lines so they are at least 500 long
   for (let i = 0; i < lines.length - 1; i++) {
-    const [a, b, ab] = lines[i], [c, d, cd] = lines[i + 1]
+    const [a, b, ab] = lines[i],
+      [c, d, cd] = lines[i + 1];
     if (d.at - a.at < 1000) {
-      const speed = (ab * (b.at - a.at) + cd * (d.at - c.at)) / ((b.at - a.at) + (d.at - c.at))
-      lines.splice(i, 2, [a, d, speed])
-      i--
+      const speed =
+        (ab * (b.at - a.at) + cd * (d.at - c.at)) /
+        (b.at - a.at + (d.at - c.at));
+      lines.splice(i, 2, [a, d, speed]);
+      i--;
     }
   }
   let stops = lines
     .filter((e, i, a) => {
-      const p = a[i - 1], n = a[i + 1]
-      if (!p || !n) return true
-      if (p[2] === e[2] && e[2] === n[2]) return false
-      return true
+      const p = a[i - 1],
+        n = a[i + 1];
+      if (!p || !n) return true;
+      if (p[2] === e[2] && e[2] === n[2]) return false;
+      return true;
     })
     .map(([a, b, speed]) => {
-      const at = (a.at + b.at) / 2
-      return { at, speed }
-    })
+      const at = (a.at + b.at) / 2;
+      return { at, speed };
+    });
   // add start, first, last, end stops
   if (lines.length) {
-    const first = lines[0], last = lines.at(-1)!
-    stops.unshift({ at: first[0].at, speed: first[2] })
+    const first = lines[0],
+      last = lines.at(-1)!;
+    stops.unshift({ at: first[0].at, speed: first[2] });
     if (first[0].at > 100) {
-      stops.unshift({ at: first[0].at - 100, speed: 0 })
+      stops.unshift({ at: first[0].at - 100, speed: 0 });
     }
-    stops.push({ at: last[1].at, speed: last[2] })
+    stops.push({ at: last[1].at, speed: last[2] });
     if (last[1].at < durationMs - 100) {
-      stops.push({ at: last[1].at + 100, speed: 0 })
+      stops.push({ at: last[1].at + 100, speed: 0 });
     }
   }
   // remove duplicates
   stops = stops.filter((e, i, a) => {
-    const p = a[i - 1], n = a[i + 1]
-    if (!p || !n) return true
-    if (p.speed === e.speed && e.speed === n.speed) return false
-    return true
-  })
+    const p = a[i - 1],
+      n = a[i + 1];
+    if (!p || !n) return true;
+    if (p.speed === e.speed && e.speed === n.speed) return false;
+    return true;
+  });
 
   return `
       <linearGradient id="${linearGradientId}">
-        ${stops.map(s => `<stop offset="${round(Math.max(0, Math.min(1, s.at / durationMs)))}" stop-color="${speedToHexCached(s.speed)}"${(
-            s.speed >= 100 ? '' : ` stop-opacity="${round(s.speed / 100)}"`
-          )}></stop>`).join('\n          ')
-        }
-      </linearGradient>`
+        ${stops
+          .map(
+            (s) =>
+              `<stop offset="${round(Math.max(0, Math.min(1, s.at / durationMs)))}" stop-color="${speedToHexCached(s.speed)}"${
+                s.speed >= 100 ? "" : ` stop-opacity="${round(s.speed / 100)}"`
+              }></stop>`,
+          )
+          .join("\n          ")}
+      </linearGradient>`;
 }
 
 /**
@@ -266,78 +296,98 @@ export function toSvgBackgroundGradient(
  */
 export function toSvgBackground(
   script: Funscript,
-  ops: SvgSubOptions<'width' | 'height' | 'durationMs'>,
-  ctx?: { bgOpacity?: number, rectId?: string },
+  ops: SvgSubOptions<"width" | "height" | "durationMs">,
+  ctx?: { bgOpacity?: number; rectId?: string },
 ) {
-  const { width, height, durationMs } = ops
-  const { bgOpacity, rectId } = ctx ?? {}
-  const id = `grad_${Math.random().toString(26).slice(2)}`
+  const { width, height, durationMs } = ops;
+  const { bgOpacity, rectId } = ctx ?? {};
+  const id = `grad_${Math.random().toString(26).slice(2)}`;
 
   return `
     <defs>${toSvgBackgroundGradient(script, { durationMs }, id)}</defs>
-    <rect${rectId ? ` id="${rectId}"` : ''} width="${width}" height="${height}" fill="url(#${id})" opacity="${bgOpacity ?? svgDefaultOptions.graphOpacity}"></rect>`
+    <rect${rectId ? ` id="${rectId}"` : ""} width="${width}" height="${height}" fill="url(#${id})" opacity="${bgOpacity ?? svgDefaultOptions.graphOpacity}"></rect>`;
 }
 
 /**
  * Calculates the height needed for the chapter bar based on layers.
  */
-export function getChapterBarHeight(script: Funscript, ops: SvgSubOptions<'chapterHeight' | 'chapterLayers' | 'showChapters'>): number {
-  const { chapterHeight, chapterLayers, showChapters } = ops
-  const chapters = script.metadata.chapters
+export function getChapterBarHeight(
+  script: Funscript,
+  ops: SvgSubOptions<"chapterHeight" | "chapterLayers" | "showChapters">,
+): number {
+  const { chapterHeight, chapterLayers, showChapters } = ops;
+  const chapters = script.metadata.chapters;
 
   if (!showChapters || !chapters.length) {
-    return 0
+    return 0;
   }
 
-  const layeredChapters = chapterLayers ? layerChapters(chapters) : chapters.map(chapter => ({ layer: 0, chapter }))
-  const maxLayer = Math.max(0, ...layeredChapters.map(c => c.layer))
-  return (maxLayer + 1) * chapterHeight
+  const layeredChapters = chapterLayers
+    ? layerChapters(chapters)
+    : chapters.map((chapter) => ({ layer: 0, chapter }));
+  const maxLayer = Math.max(0, ...layeredChapters.map((c) => c.layer));
+  return (maxLayer + 1) * chapterHeight;
 }
 
 /**
  * Creates a complete SVG document containing multiple Funscripts arranged vertically.
  * Each script and its axes are rendered as separate visual blocks with proper spacing.
  */
-export function toSvgElement(scripts: Funscript | Funscript[], ops: SvgOptions): string {
-  scripts = Array.isArray(scripts) ? scripts : [scripts]
-  const fullOps = { ...svgDefaultOptions, ...ops }
-  fullOps.width -= SVG_PADDING * 2
-  const round = (x: number) => +x.toFixed(2)
+export function toSvgElement(
+  scripts: Funscript | Funscript[],
+  ops: SvgOptions,
+): string {
+  scripts = Array.isArray(scripts) ? scripts : [scripts];
+  const fullOps = { ...svgDefaultOptions, ...ops };
+  fullOps.width -= SVG_PADDING * 2;
+  const round = (x: number) => +x.toFixed(2);
 
-  const pieces: string[] = []
-  let y = SVG_PADDING
+  const pieces: string[] = [];
+  let y = SVG_PADDING;
   for (let s of scripts) {
-    if (fullOps.normalize) s = s.clone().normalize()
-    const durationMs = fullOps.durationMs || s.actualDuration * 1000
+    if (fullOps.normalize) s = s.clone().normalize();
+    const durationMs = fullOps.durationMs || s.actualDuration * 1000;
     // Calculate chapter bar height for primary script
-    const chapterBarHeight = getChapterBarHeight(s, fullOps)
+    const chapterBarHeight = getChapterBarHeight(s, fullOps);
     // Only show title for the first script
-    pieces.push(toSvgG(s, { ...fullOps, durationMs, title: fullOps.title }, {
-      transform: `translate(${SVG_PADDING}, ${y})`,
-      onDoubleTitle: () => y += fullOps.titleHeight,
-      chapterBarHeight,
-    }))
-    y += fullOps.height + chapterBarHeight + SPACING_BETWEEN_AXES
+    pieces.push(
+      toSvgG(
+        s,
+        { ...fullOps, durationMs, title: fullOps.title },
+        {
+          transform: `translate(${SVG_PADDING}, ${y})`,
+          onDoubleTitle: () => (y += fullOps.titleHeight),
+          chapterBarHeight,
+        },
+      ),
+    );
+    y += fullOps.height + chapterBarHeight + SPACING_BETWEEN_AXES;
     for (const a of s.listChannels) {
       // Axes never show title or chapters
-      pieces.push(toSvgG(a, { ...fullOps, durationMs, title: fullOps.title ?? '' }, {
-        transform: `translate(${SVG_PADDING}, ${y})`,
-        isSecondaryAxis: true,
-        onDoubleTitle: () => y += fullOps.titleHeight,
-        chapterBarHeight: 0,
-      }))
-      y += fullOps.height + SPACING_BETWEEN_AXES
+      pieces.push(
+        toSvgG(
+          a,
+          { ...fullOps, durationMs, title: fullOps.title ?? "" },
+          {
+            transform: `translate(${SVG_PADDING}, ${y})`,
+            isSecondaryAxis: true,
+            onDoubleTitle: () => (y += fullOps.titleHeight),
+            chapterBarHeight: 0,
+          },
+        ),
+      );
+      y += fullOps.height + SPACING_BETWEEN_AXES;
     }
-    y += SPACING_BETWEEN_FUNSCRIPTS - SPACING_BETWEEN_AXES
+    y += SPACING_BETWEEN_FUNSCRIPTS - SPACING_BETWEEN_AXES;
   }
-  y -= SPACING_BETWEEN_FUNSCRIPTS
-  y += SVG_PADDING
+  y -= SPACING_BETWEEN_FUNSCRIPTS;
+  y += SVG_PADDING;
 
   return `<svg class="funsvg" width="${round(fullOps.width)}" height="${round(y)}" xmlns="http://www.w3.org/2000/svg"
     font-size="${round(fullOps.titleHeight * 0.8)}px" font-family="${fullOps.font}"
 >
-${pieces.join('\n')}
-</svg>`
+${pieces.join("\n")}
+</svg>`;
 }
 
 /**
@@ -349,11 +399,11 @@ export function toSvgG(
   script: Funscript,
   ops: SvgSubOptions<keyof SvgOptions>,
   ctx: {
-    transform: string
-    onDoubleTitle: () => void
-    isSecondaryAxis?: boolean
-    isForHandy?: boolean
-    chapterBarHeight: number
+    transform: string;
+    onDoubleTitle: () => void;
+    isSecondaryAxis?: boolean;
+    isForHandy?: boolean;
+    chapterBarHeight: number;
   },
 ): string {
   const {
@@ -373,44 +423,47 @@ export function toSvgG(
     font,
     durationMs,
     iconWidth,
-  } = ops
-  const { isSecondaryAxis, isForHandy, chapterBarHeight } = ctx
-  const iconSpacing = iconWidth === 0 ? 0 : ops.iconSpacing
+  } = ops;
+  const { isSecondaryAxis, isForHandy, chapterBarHeight } = ctx;
+  const iconSpacing = iconWidth === 0 ? 0 : ops.iconSpacing;
 
-  let titleText: string = ''
+  let titleText: string = "";
   if (script.file?.filePath) {
-    titleText = script.file.filePath
+    titleText = script.file.filePath;
   } else if (script.parent?.file) {
     // title = '<' + axisToName(script.id) + '>'
-    titleText = ''
+    titleText = "";
   }
-  if (typeof title === 'function') {
-    titleText = title(script, titleText)
-  } else if (typeof title === 'string') {
-    titleText = title
-  }
-
-  let iconText: string = isForHandy && !isSecondaryAxis
-    ? HANDY_ICON
-    : script.channel ? channelNameToAxis(script.channel, script.channel) : 'L0'
-  if (typeof icon === 'function') {
-    iconText = icon(script, iconText)
-  } else if (typeof icon === 'string') {
-    iconText = icon
+  if (typeof title === "function") {
+    titleText = title(script, titleText);
+  } else if (typeof title === "string") {
+    titleText = title;
   }
 
-  const stats = toStats(script.actions, { durationSeconds: durationMs / 1000 })
-  if (isSecondaryAxis) delete (stats as Partial<typeof stats>).Duration
+  let iconText: string =
+    isForHandy && !isSecondaryAxis
+      ? HANDY_ICON
+      : script.channel
+        ? channelNameToAxis(script.channel, script.channel)
+        : "L0";
+  if (typeof icon === "function") {
+    iconText = icon(script, iconText);
+  } else if (typeof icon === "string") {
+    iconText = icon;
+  }
 
-  const statCount = Object.keys(stats).length
+  const stats = toStats(script.actions, { durationSeconds: durationMs / 1000 });
+  if (isSecondaryAxis) delete (stats as Partial<typeof stats>).Duration;
 
-  const round = (x: number) => +x.toFixed(2)
+  const statCount = Object.keys(stats).length;
 
-  const proportionalFontSize = round(titleHeight * 0.8)
-  const statLabelFontSize = round(titleHeight * 0.4)
-  const statValueFontSize = round(titleHeight * 0.72)
+  const round = (x: number) => +x.toFixed(2);
 
-  let useSeparateLine = false
+  const proportionalFontSize = round(titleHeight * 0.8);
+  const statLabelFontSize = round(titleHeight * 0.4);
+  const statValueFontSize = round(titleHeight * 0.72);
+
+  let useSeparateLine = false;
 
   // Define x positions for key SVG elements
   const xx = {
@@ -420,95 +473,144 @@ export function toSvgG(
     svgEnd: width, // End of SVG (full width)
     graphWidth: width - iconWidth - iconSpacing, // Width of the graph area
     statText: (i: number) => round(width - (7 + i * 46) * (titleHeight / 20)), // X position for stat labels/values
-    get iconText() { return round(this.iconEnd / 2) }, // X position for axis text (centered)
-    get titleText() { return round(this.titleStart + titleHeight * 0.2) }, // X position for title text (proportional to title height)
-    get textWidth() { return this.statText(useSeparateLine ? 0 : statCount) - this.titleText },
-  }
+    get iconText() {
+      return round(this.iconEnd / 2);
+    }, // X position for axis text (centered)
+    get titleText() {
+      return round(this.titleStart + titleHeight * 0.2);
+    }, // X position for title text (proportional to title height)
+    get textWidth() {
+      return this.statText(useSeparateLine ? 0 : statCount) - this.titleText;
+    },
+  };
 
-  if (titleText && titleSeparateLine !== false
-    && textToSvgLength(titleText, `${proportionalFontSize}px ${font}`) > xx.textWidth) {
-    useSeparateLine = true
+  if (
+    titleText &&
+    titleSeparateLine !== false &&
+    textToSvgLength(titleText, `${proportionalFontSize}px ${font}`) >
+      xx.textWidth
+  ) {
+    useSeparateLine = true;
   }
-  if (titleText && titleEllipsis
-    && textToSvgLength(titleText, `${proportionalFontSize}px ${font}`) > xx.textWidth) {
-    titleText = truncateTextWithEllipsis(titleText, xx.textWidth, `${proportionalFontSize}px ${font}`)
+  if (
+    titleText &&
+    titleEllipsis &&
+    textToSvgLength(titleText, `${proportionalFontSize}px ${font}`) >
+      xx.textWidth
+  ) {
+    titleText = truncateTextWithEllipsis(
+      titleText,
+      xx.textWidth,
+      `${proportionalFontSize}px ${font}`,
+    );
   }
   if (useSeparateLine) {
-    ctx.onDoubleTitle()
+    ctx.onDoubleTitle();
   }
 
   // Calculate the actual graph height from total height
-  const graphHeight = height - titleHeight - titleSpacing
+  const graphHeight = height - titleHeight - titleSpacing;
 
   // Warn if encountered NaN actions
-  const badActions = script.actions.filter(e => !Number.isFinite(e.pos))
+  const badActions = script.actions.filter((e) => !Number.isFinite(e.pos));
   if (badActions.length) {
-    console.log('badActions', badActions)
-    badActions.map(e => e.pos = 120)
-    titleText += '::bad'
-    iconText = '!!!'
+    console.log("badActions", badActions);
+    badActions.map((e) => (e.pos = 120));
+    titleText += "::bad";
+    iconText = "!!!";
   }
 
   // Define y positions for key SVG elements
   // Chapter bar is at the top, then title, then graph
   const yy = {
     chapterTop: 0, // Top of chapter bar
-    get chapterBottom() { return chapterBarHeight }, // Bottom of chapter bar
-    get top() { return this.chapterBottom }, // Top of title/main content (after chapter bar)
-    get titleExtra() { return useSeparateLine ? titleHeight : 0 },
-    get titleBottom() { return round(this.top + titleHeight + this.titleExtra) }, // Bottom of title area
-    get graphTop() { return round(this.titleBottom + titleSpacing) }, // Top of graph area
-    get svgBottom() { return round(this.top + height + this.titleExtra) }, // Bottom of SVG (total block height)
-    get iconText() { return round((this.top + this.svgBottom) / 2 + 4 + this.titleExtra / 2) }, // Y position for axis text (centered)
-    get titleText() { return round(this.top + titleHeight * 0.75) }, // Y position for title text (proportional to titleHeight)
-    get statLabelText() { return round(this.top + titleHeight * 0.35 + this.titleExtra) }, // Y position for stat labels (proportional)
-    get statValueText() { return round(this.top + titleHeight * 0.92 + this.titleExtra) }, // Y position for stat values (proportional)
-  }
-  const bgGradientId = `funsvg-grad-${script.channel ?? ''}-${script.actions.length}-${script.actions[0]?.at || 0}`
+    get chapterBottom() {
+      return chapterBarHeight;
+    }, // Bottom of chapter bar
+    get top() {
+      return this.chapterBottom;
+    }, // Top of title/main content (after chapter bar)
+    get titleExtra() {
+      return useSeparateLine ? titleHeight : 0;
+    },
+    get titleBottom() {
+      return round(this.top + titleHeight + this.titleExtra);
+    }, // Bottom of title area
+    get graphTop() {
+      return round(this.titleBottom + titleSpacing);
+    }, // Top of graph area
+    get svgBottom() {
+      return round(this.top + height + this.titleExtra);
+    }, // Bottom of SVG (total block height)
+    get iconText() {
+      return round((this.top + this.svgBottom) / 2 + 4 + this.titleExtra / 2);
+    }, // Y position for axis text (centered)
+    get titleText() {
+      return round(this.top + titleHeight * 0.75);
+    }, // Y position for title text (proportional to titleHeight)
+    get statLabelText() {
+      return round(this.top + titleHeight * 0.35 + this.titleExtra);
+    }, // Y position for stat labels (proportional)
+    get statValueText() {
+      return round(this.top + titleHeight * 0.92 + this.titleExtra);
+    }, // Y position for stat values (proportional)
+  };
+  const bgGradientId = `funsvg-grad-${script.channel ?? ""}-${script.actions.length}-${script.actions[0]?.at || 0}`;
 
-  const iconColor = speedToHexCached(stats.AvgSpeed)
-  const iconOpacity = round(titleOpacity * Math.max(0.5, Math.min(1, stats.AvgSpeed / 100)))
+  const iconColor = speedToHexCached(stats.AvgSpeed);
+  const iconOpacity = round(
+    titleOpacity * Math.max(0.5, Math.min(1, stats.AvgSpeed / 100)),
+  );
 
   return [
     `<g transform="${ctx.transform}">`,
     '  <g class="funsvg-bgs">',
     `    <defs>${toSvgBackgroundGradient(script, { durationMs }, bgGradientId)}</defs>`,
-    iconWidth > 0 && `    <rect class="funsvg-bg-axis-drop" x="0" y="${yy.top}" width="${xx.iconEnd}" height="${yy.svgBottom - yy.top}" fill="#ccc" opacity="${round(graphOpacity * 1.5)}"></rect>`,
+    iconWidth > 0 &&
+      `    <rect class="funsvg-bg-axis-drop" x="0" y="${yy.top}" width="${xx.iconEnd}" height="${yy.svgBottom - yy.top}" fill="#ccc" opacity="${round(graphOpacity * 1.5)}"></rect>`,
     `    <rect class="funsvg-bg-title-drop" x="${xx.titleStart}" y="${yy.top}" width="${xx.graphWidth}" height="${yy.titleBottom - yy.top}" fill="#ccc" opacity="${round(graphOpacity * 1.5)}"></rect>`,
-    iconWidth > 0 && `    <rect class="funsvg-bg-axis" x="0" y="${yy.top}" width="${xx.iconEnd}" height="${yy.svgBottom - yy.top}" fill="${iconColor}" opacity="${iconOpacity}"></rect>`,
+    iconWidth > 0 &&
+      `    <rect class="funsvg-bg-axis" x="0" y="${yy.top}" width="${xx.iconEnd}" height="${yy.svgBottom - yy.top}" fill="${iconColor}" opacity="${iconOpacity}"></rect>`,
     `    <rect class="funsvg-bg-title" x="${xx.titleStart}" y="${yy.top}" width="${xx.graphWidth}" height="${yy.titleBottom - yy.top}" fill="${solidTitleBackground ? iconColor : `url(#${bgGradientId})`}" opacity="${round(solidTitleBackground ? iconOpacity : titleOpacity)}"></rect>`,
     `    <rect class="funsvg-bg-graph" x="${xx.titleStart}" width="${xx.graphWidth}" y="${yy.graphTop}" height="${graphHeight}" fill="url(#${bgGradientId})" opacity="${round(graphOpacity)}"></rect>`,
-    '  </g>',
+    "  </g>",
 
     `  <g class="funsvg-lines" transform="translate(${xx.titleStart}, ${yy.graphTop})" stroke-width="${w}" fill="none" stroke-linecap="round">`,
-    toSvgLines(script, ops, { width: xx.graphWidth, height: graphHeight }).map(line => `    ${line}`),
-    '  </g>',
+    toSvgLines(script, ops, { width: xx.graphWidth, height: graphHeight }).map(
+      (line) => `    ${line}`,
+    ),
+    "  </g>",
 
     '  <g class="funsvg-titles">',
     ops.halo && [
       `    <g class="funsvg-titles-halo" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent">`,
       `      <text class="funsvg-title-halo" x="${xx.titleText}" y="${yy.titleText}"> ${textToSvgText(titleText)} </text>`,
-      Object.entries(stats).reverse().map(([k, v], i) => [
-        `      <text class="funsvg-stat-label-halo" x="${xx.statText(i)}" y="${yy.statLabelText}" font-weight="bold" font-size="${statLabelFontSize}px" text-anchor="end"> ${k} </text>`,
-        `      <text class="funsvg-stat-value-halo" x="${xx.statText(i)}" y="${yy.statValueText}" font-weight="bold" font-size="${statValueFontSize}px" text-anchor="end"> ${v} </text>`,
-      ]),
-      '    </g>',
+      Object.entries(stats)
+        .reverse()
+        .map(([k, v], i) => [
+          `      <text class="funsvg-stat-label-halo" x="${xx.statText(i)}" y="${yy.statLabelText}" font-weight="bold" font-size="${statLabelFontSize}px" text-anchor="end"> ${k} </text>`,
+          `      <text class="funsvg-stat-value-halo" x="${xx.statText(i)}" y="${yy.statValueText}" font-weight="bold" font-size="${statValueFontSize}px" text-anchor="end"> ${v} </text>`,
+        ]),
+      "    </g>",
     ],
-    iconWidth > 0 && `    <text class="funsvg-axis" x="${xx.iconText}" y="${yy.iconText}" font-size="${round(Math.max(12, iconWidth * 0.75))}px" font-family="${iconFont}" text-anchor="middle" dominant-baseline="middle"> ${textToSvgText(iconText)} </text>`,
+    iconWidth > 0 &&
+      `    <text class="funsvg-axis" x="${xx.iconText}" y="${yy.iconText}" font-size="${round(Math.max(12, iconWidth * 0.75))}px" font-family="${iconFont}" text-anchor="middle" dominant-baseline="middle"> ${textToSvgText(iconText)} </text>`,
     `    <text class="funsvg-title" x="${xx.titleText}" y="${yy.titleText}"> ${textToSvgText(titleText)} </text>`,
-    Object.entries(stats).reverse().map(([k, v], i) => [
-      `    <text class="funsvg-stat-label" x="${xx.statText(i)}" y="${yy.statLabelText}" font-weight="bold" font-size="${statLabelFontSize}px" text-anchor="end"> ${k} </text>`,
-      `    <text class="funsvg-stat-value" x="${xx.statText(i)}" y="${yy.statValueText}" font-weight="bold" font-size="${statValueFontSize}px" text-anchor="end"> ${v} </text>`,
-    ]),
-    '  </g>',
+    Object.entries(stats)
+      .reverse()
+      .map(([k, v], i) => [
+        `    <text class="funsvg-stat-label" x="${xx.statText(i)}" y="${yy.statLabelText}" font-weight="bold" font-size="${statLabelFontSize}px" text-anchor="end"> ${k} </text>`,
+        `    <text class="funsvg-stat-value" x="${xx.statText(i)}" y="${yy.statValueText}" font-weight="bold" font-size="${statValueFontSize}px" text-anchor="end"> ${v} </text>`,
+      ]),
+    "  </g>",
 
     renderChapters(script, ops, { chapterBarHeight }),
 
-    '</g>',
+    "</g>",
   ]
     .flat(4)
     .filter((e): e is string => !!e)
-    .join('\n')
+    .join("\n");
 }
 
 /**
@@ -516,57 +618,85 @@ export function toSvgG(
  * Useful for generating downloadable SVG files or creating object URLs for display.
  */
 export function toSvgBlobUrl(script: Funscript | Funscript[], ops: SvgOptions) {
-  const svg = toSvgElement(script, ops)
-  const blob = new Blob([svg], { type: 'image/svg+xml' })
-  return URL.createObjectURL(blob)
+  const svg = toSvgElement(script, ops);
+  const blob = new Blob([svg], { type: "image/svg+xml" });
+  return URL.createObjectURL(blob);
 }
 
-export function layerChapters(chapters: FunChapter[]): { layer: number, chapter: FunChapter }[] {
-  const lastLayerChapters: FunChapter[] = []
+export function layerChapters(
+  chapters: FunChapter[],
+): { layer: number; chapter: FunChapter }[] {
+  const lastLayerChapters: FunChapter[] = [];
   return chapters.map((chapter) => {
-    let layer = 0
+    let layer = 0;
     // Find the first layer where this chapter doesn't overlap with existing chapter
-    while (lastLayerChapters[layer] && lastLayerChapters[layer].endAt > chapter.startAt) {
-      layer++
+    while (
+      lastLayerChapters[layer] &&
+      lastLayerChapters[layer].endAt > chapter.startAt
+    ) {
+      layer++;
     }
-    lastLayerChapters[layer] = chapter
+    lastLayerChapters[layer] = chapter;
     return {
       layer,
       chapter,
-    }
-  })
+    };
+  });
 }
 
 export function renderChapters(
   script: Funscript,
-  ops: SvgSubOptions<'chapterHeight' | 'chapterLayers' | 'durationMs' | 'width' | 'iconWidth' | 'iconSpacing' | 'titleHeight' | 'showChapters' | 'halo' | 'font'>,
+  ops: SvgSubOptions<
+    | "chapterHeight"
+    | "chapterLayers"
+    | "durationMs"
+    | "width"
+    | "iconWidth"
+    | "iconSpacing"
+    | "titleHeight"
+    | "showChapters"
+    | "halo"
+    | "font"
+  >,
   ctx: {
-    chapterBarHeight: number
+    chapterBarHeight: number;
   },
 ): string[] {
-  const { chapterHeight, chapterLayers, durationMs, width, iconWidth, titleHeight, showChapters, halo, font } = ops
-  const iconSpacing = iconWidth === 0 ? 0 : ops.iconSpacing
-  const chapters = script.metadata.chapters
+  const {
+    chapterHeight,
+    chapterLayers,
+    durationMs,
+    width,
+    iconWidth,
+    titleHeight,
+    showChapters,
+    halo,
+    font,
+  } = ops;
+  const iconSpacing = iconWidth === 0 ? 0 : ops.iconSpacing;
+  const chapters = script.metadata.chapters;
 
   if (!showChapters || !chapters.length) {
-    return []
+    return [];
   }
 
-  const round = (x: number) => +x.toFixed(2)
-  const layeredChapters = chapterLayers ? layerChapters(chapters) : chapters.map(chapter => ({ layer: 0, chapter }))
-  const maxLayer = Math.max(0, ...layeredChapters.map(c => c.layer))
+  const round = (x: number) => +x.toFixed(2);
+  const layeredChapters = chapterLayers
+    ? layerChapters(chapters)
+    : chapters.map((chapter) => ({ layer: 0, chapter }));
+  const maxLayer = Math.max(0, ...layeredChapters.map((c) => c.layer));
 
   // X positioning (same as graph area)
-  const graphStart = iconWidth + iconSpacing
-  const graphWidth = width - graphStart
+  const graphStart = iconWidth + iconSpacing;
+  const graphWidth = width - graphStart;
 
   // Chapter bar radius for rounded tops
-  const cornerRadius = Math.min(4, chapterHeight / 2)
+  const cornerRadius = Math.min(4, chapterHeight / 2);
 
   // Font size for chapter text (similar to stat label size)
-  const chapterFontSize = round(titleHeight * 0.4)
+  const chapterFontSize = round(titleHeight * 0.4);
 
-  const clipId = `chapter-clip-${graphStart}-${graphWidth}-${ctx.chapterBarHeight}`
+  const clipId = `chapter-clip-${graphStart}-${graphWidth}-${ctx.chapterBarHeight}`;
 
   const result: string[] = [
     `  <g class="funsvg-chapters" clip-path="url(#${clipId})">`,
@@ -576,62 +706,64 @@ export function renderChapters(
     `        <rect x="${graphStart}" y="0" width="${graphWidth}" height="${ctx.chapterBarHeight}" />`,
     `      </clipPath>`,
     `    </defs>`,
-  ]
+  ];
 
   // Render layers from highest to lowest (so layer 0 is rendered last = on top)
   for (let layer = maxLayer; layer >= 0; layer--) {
-    const chaptersInLayer = layeredChapters.filter(c => c.layer === layer)
+    const chaptersInLayer = layeredChapters.filter((c) => c.layer === layer);
 
     for (const { chapter } of chaptersInLayer) {
-      const chapterIndex = chapters.indexOf(chapter)
-      const color = chapterIndexToColor(chapterIndex)
+      const chapterIndex = chapters.indexOf(chapter);
+      const color = chapterIndexToColor(chapterIndex);
 
       // X position based on chapter start time
-      const x = round(graphStart + (chapter.startAt / durationMs) * graphWidth)
-      const chapterWidth = round(((chapter.endAt - chapter.startAt) / durationMs) * graphWidth)
+      const x = round(graphStart + (chapter.startAt / durationMs) * graphWidth);
+      const chapterWidth = round(
+        ((chapter.endAt - chapter.startAt) / durationMs) * graphWidth,
+      );
 
       // Y position: layer 0 at bottom of chapter bar, higher layers go up
-      const y = round(ctx.chapterBarHeight - (layer + 1) * chapterHeight)
+      const y = round(ctx.chapterBarHeight - (layer + 1) * chapterHeight);
 
       // Draw rounded rect (extends below clip area to reach bottom, clip will cut bottom corners)
       // Height extends from y to chapterBarHeight + cornerRadius so bottom gets clipped cleanly
-      const rectHeight = round(ctx.chapterBarHeight - y + cornerRadius)
+      const rectHeight = round(ctx.chapterBarHeight - y + cornerRadius);
       result.push(
         `    <rect x="${x}" y="${y}" width="${chapterWidth}" height="${rectHeight}" rx="${cornerRadius}" ry="${cornerRadius}" fill="${color}" opacity="0.5">`,
         `      <title>${textToSvgText(chapter.name)}</title>`,
         `    </rect>`,
-      )
+      );
 
       // Add text label if chapter is wide enough (black text, same style as stat numbers)
-      const minWidthForText = chapterFontSize * 2
+      const minWidthForText = chapterFontSize * 2;
       if (chapterWidth >= minWidthForText) {
-        const textX = round(x + chapterWidth / 2)
-        const textY = round(y + chapterHeight / 2 + chapterFontSize * 0.35)
-        const fontSpec = `${chapterFontSize}px ${font}`
+        const textX = round(x + chapterWidth / 2);
+        const textY = round(y + chapterHeight / 2 + chapterFontSize * 0.35);
+        const fontSpec = `${chapterFontSize}px ${font}`;
         const measure = (text: string) => {
-          const measured = textToSvgLength(text, fontSpec)
-          return measured || text.length * chapterFontSize * 0.55
-        }
-        const maxLabelWidth = chapterWidth - 8
-        let label = chapter.name ?? ''
+          const measured = textToSvgLength(text, fontSpec);
+          return measured || text.length * chapterFontSize * 0.55;
+        };
+        const maxLabelWidth = chapterWidth - 8;
+        let label = chapter.name ?? "";
         if (measure(label) > maxLabelWidth) {
           while (label.length && measure(label) > maxLabelWidth) {
-            label = label.slice(0, -1)
+            label = label.slice(0, -1);
           }
         }
-        const safeLabel = textToSvgText(label)
+        const safeLabel = textToSvgText(label);
         if (halo) {
           result.push(
             `    <text x="${textX}" y="${textY}" font-size="${chapterFontSize}px" font-weight="bold" text-anchor="middle" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent"> ${safeLabel} </text>`,
-          )
+          );
         }
         result.push(
           `    <text x="${textX}" y="${textY}" font-size="${chapterFontSize}px" font-weight="bold" text-anchor="middle" fill="black"> ${safeLabel} </text>`,
-        )
+        );
       }
     }
   }
 
-  result.push('  </g>')
-  return result
+  result.push("  </g>");
+  return result;
 }

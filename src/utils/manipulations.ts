@@ -1,7 +1,15 @@
-import type { ms, pos, seconds, speed } from '../types'
-import { FunAction } from '..'
-import { secondsToDuration } from './converter'
-import { absSpeedBetween, clamplerp, lerp, listToSum, minBy, speedBetween, unlerp } from './misc'
+import type { ms, pos, seconds, speed } from "../types";
+import { FunAction } from "..";
+import { secondsToDuration } from "./converter";
+import {
+  absSpeedBetween,
+  clamplerp,
+  lerp,
+  listToSum,
+  minBy,
+  speedBetween,
+  unlerp,
+} from "./misc";
 
 /**
  * Finds the index of the action at or immediately before the specified time.
@@ -9,43 +17,49 @@ import { absSpeedBetween, clamplerp, lerp, listToSum, minBy, speedBetween, unler
  * Returns rightmost of actions with same `at`
  */
 export function binaryFindLeftBorder(actions: FunAction[], at: ms): number {
-  if (actions.length <= 1) return 0
-  if (at < actions[0].at) return 0
-  if (at > actions.at(-1)!.at) return actions.length - 1
+  if (actions.length <= 1) return 0;
+  if (at < actions[0].at) return 0;
+  if (at > actions.at(-1)!.at) return actions.length - 1;
 
-  let left = 0
-  let right = actions.length - 1
+  let left = 0;
+  let right = actions.length - 1;
 
   while (left < right) {
-    const mid = Math.floor((left + right) / 2)
+    const mid = Math.floor((left + right) / 2);
     if (actions[mid].at < at) {
-      left = mid + 1
+      left = mid + 1;
     } else {
-      right = mid
+      right = mid;
     }
   }
 
   // Always return the left border (the action at or before the time)
   if (left > 0 && actions[left].at > at) {
-    return left - 1
+    return left - 1;
   }
-  return left
+  return left;
 }
 
 export function clerpAt(actions: FunAction[], at: ms): pos {
-  if (actions.length === 0) return 50 as pos
-  if (actions.length === 1) return actions[0].pos
-  if (at <= actions[0].at) return actions[0].pos
-  if (at >= actions.at(-1)!.at) return actions.at(-1)!.pos
+  if (actions.length === 0) return 50 as pos;
+  if (actions.length === 1) return actions[0].pos;
+  if (at <= actions[0].at) return actions[0].pos;
+  if (at >= actions.at(-1)!.at) return actions.at(-1)!.pos;
 
-  const leftIndex = binaryFindLeftBorder(actions, at)
-  const leftAction = actions[leftIndex]
-  const rightAction = actions[leftIndex + 1]
+  const leftIndex = binaryFindLeftBorder(actions, at);
+  const leftAction = actions[leftIndex];
+  const rightAction = actions[leftIndex + 1];
 
-  if (at === leftAction.at) return leftAction.pos
-  if (!rightAction) return leftAction.pos
+  if (at === leftAction.at) return leftAction.pos;
+  if (!rightAction) return leftAction.pos;
 
-  return clamplerp(at, leftAction.at, rightAction.at, leftAction.pos, rightAction.pos) as pos
+  return clamplerp(
+    at,
+    leftAction.at,
+    rightAction.at,
+    leftAction.pos,
+    rightAction.pos,
+  ) as pos;
 }
 
 /**
@@ -53,146 +67,177 @@ export function clerpAt(actions: FunAction[], at: ms): pos {
  * @returns -1 for valley, 0 for neither, 1 for peak
  */
 export function isPeak(actions: FunAction[], index: number): -1 | 0 | 1 {
-  const action = actions[index]
-  const prevAction = actions[index - 1]
-  const nextAction = actions[index + 1]
+  const action = actions[index];
+  const prevAction = actions[index - 1];
+  const nextAction = actions[index + 1];
 
   // if there is no prev or next action, it's a peak because we need peaks at corners
-  if (!prevAction && !nextAction) return 1
+  if (!prevAction && !nextAction) return 1;
   if (!prevAction) {
-    const speedFrom = speedBetween(action, nextAction)
-    return speedFrom < 0 ? 1 : 1
+    const speedFrom = speedBetween(action, nextAction);
+    return speedFrom < 0 ? 1 : 1;
   }
   if (!nextAction) {
-    const speedTo = speedBetween(prevAction, action)
-    return speedTo > 0 ? -1 : -1
+    const speedTo = speedBetween(prevAction, action);
+    return speedTo > 0 ? -1 : -1;
   }
 
-  const speedTo = speedBetween(prevAction, action)
-  const speedFrom = speedBetween(action, nextAction)
+  const speedTo = speedBetween(prevAction, action);
+  const speedFrom = speedBetween(action, nextAction);
 
-  if (Math.sign(speedTo) === Math.sign(speedFrom)) return 0
+  if (Math.sign(speedTo) === Math.sign(speedFrom)) return 0;
 
-  if (speedTo > speedFrom) return 1
-  if (speedTo < speedFrom) return -1
-  return 0
+  if (speedTo > speedFrom) return 1;
+  if (speedTo < speedFrom) return -1;
+  return 0;
 }
 
 /**
  * Converts an array of actions into an array of lines with speed calculations
  */
 export function actionsToLines(actions: FunAction[]) {
-  return actions.map((e, i, a) => {
-    const p = a[i - 1]
-    if (!p) return null!
-    const speed = speedBetween(p, e)
-    return Object.assign([p, e, Math.abs(speed)] as [FunAction, FunAction, number], {
-      speed,
-      absSpeed: Math.abs(speed),
-      speedSign: Math.sign(speed),
-      dat: e.at - p.at,
-      atStart: p.at,
-      atEnd: e.at,
+  return actions
+    .map((e, i, a) => {
+      const p = a[i - 1];
+      if (!p) return null!;
+      const speed = speedBetween(p, e);
+      return Object.assign(
+        [p, e, Math.abs(speed)] as [FunAction, FunAction, number],
+        {
+          speed,
+          absSpeed: Math.abs(speed),
+          speedSign: Math.sign(speed),
+          dat: e.at - p.at,
+          atStart: p.at,
+          atEnd: e.at,
+        },
+      );
     })
-  }).slice(1).filter(e => e[0].at < e[1].at)
+    .slice(1)
+    .filter((e) => e[0].at < e[1].at);
 }
 
 /**
  * Filters actions to create a zigzag pattern by removing actions with same direction changes
  */
 export function actionsToZigzag(actions: FunAction[]) {
-  return actions.filter((_, i) => isPeak(actions, i)).map(e => e.clone())
+  return actions.filter((_, i) => isPeak(actions, i)).map((e) => e.clone());
 }
 
 /**
  * Merges line segments with similar speeds within a time limit
  */
-export function mergeLinesSpeed(lines: ReturnType<typeof actionsToLines>, mergeLimit: number) {
-  if (!mergeLimit) return lines
-  let j = 0
+export function mergeLinesSpeed(
+  lines: ReturnType<typeof actionsToLines>,
+  mergeLimit: number,
+) {
+  if (!mergeLimit) return lines;
+  let j = 0;
   for (let i = 0; i < lines.length - 1; i = j + 1) {
     for (j = i; j < lines.length - 1; j++) {
-      if (lines[i].speedSign !== lines[j + 1].speedSign) break
+      if (lines[i].speedSign !== lines[j + 1].speedSign) break;
     }
-    const f = lines.slice(i, j + 1)
-    if (i === j) continue
-    if (listToSum(f.map(e => e.dat)) > mergeLimit) continue
-    const avgSpeed = listToSum(f.map(e => e.absSpeed * e.dat)) / listToSum(f.map(e => e.dat))
-    f.map(e => e[2] = avgSpeed)
+    const f = lines.slice(i, j + 1);
+    if (i === j) continue;
+    if (listToSum(f.map((e) => e.dat)) > mergeLimit) continue;
+    const avgSpeed =
+      listToSum(f.map((e) => e.absSpeed * e.dat)) /
+      listToSum(f.map((e) => e.dat));
+    f.map((e) => (e[2] = avgSpeed));
   }
-  return lines
+  return lines;
 }
 
 /**
  * Calculates weighted average speed from a set of lines
  */
-export function calculateWeightedSpeed(lines: ReturnType<typeof actionsToLines>): number {
-  if (lines.length === 0) return 0
-  return listToSum(lines.map(e => e.absSpeed * e.dat)) / listToSum(lines.map(e => e.dat))
+export function calculateWeightedSpeed(
+  lines: ReturnType<typeof actionsToLines>,
+): number {
+  if (lines.length === 0) return 0;
+  return (
+    listToSum(lines.map((e) => e.absSpeed * e.dat)) /
+    listToSum(lines.map((e) => e.dat))
+  );
 }
 
 /**
  * Smooths out action positions using a moving average
  */
-export function smoothActions(actions: FunAction[], windowSize: number = 3): FunAction[] {
-  if (windowSize < 2) return actions
+export function smoothActions(
+  actions: FunAction[],
+  windowSize: number = 3,
+): FunAction[] {
+  if (windowSize < 2) return actions;
   return actions.map((action, i, arr) => {
-    const start = Math.max(0, i - Math.floor(windowSize / 2))
-    const end = Math.min(arr.length, start + windowSize)
-    const window = arr.slice(start, end)
-    const avgPos = window.reduce((sum, a) => sum + a.pos, 0) / window.length
+    const start = Math.max(0, i - Math.floor(windowSize / 2));
+    const end = Math.min(arr.length, start + windowSize);
+    const window = arr.slice(start, end);
+    const avgPos = window.reduce((sum, a) => sum + a.pos, 0) / window.length;
     return new FunAction({
       at: action.at,
       pos: avgPos,
-    })
-  })
+    });
+  });
 }
 
 export function actionsAverageSpeed(actions: FunAction[]) {
-  const zigzag = actionsToZigzag(actions)
+  const zigzag = actionsToZigzag(actions);
   const fast = zigzag.filter((e, i, arr) => {
-    const prev = arr[i - 1]
-    return prev && Math.abs(speedBetween(prev, e)) > 30
-  })
+    const prev = arr[i - 1];
+    return prev && Math.abs(speedBetween(prev, e)) > 30;
+  });
 
-  return listToSum(fast.map((e, i, arr) => {
-    const prev = arr[i - 1]
-    const next = arr[i + 1]
-    const speedTo = prev ? Math.abs(speedBetween(prev, e)) : 0
-    const datNext = next ? next.at - e.at : 0
-    return speedTo * datNext
-  })) / (listToSum(fast.map((e, i, arr) => {
-    const next = arr[i + 1]
-    return next ? next.at - e.at : 0
-  })) || 1)
+  return (
+    listToSum(
+      fast.map((e, i, arr) => {
+        const prev = arr[i - 1];
+        const next = arr[i + 1];
+        const speedTo = prev ? Math.abs(speedBetween(prev, e)) : 0;
+        const datNext = next ? next.at - e.at : 0;
+        return speedTo * datNext;
+      }),
+    ) /
+    (listToSum(
+      fast.map((e, i, arr) => {
+        const next = arr[i + 1];
+        return next ? next.at - e.at : 0;
+      }),
+    ) || 1)
+  );
 }
 /**
  * while the device speed may be lower then the script's max speed
  * the device doesn't have to actually reach it - it needs just enough so to reach the next peak fast enough
  */
 export function actionsRequiredMaxSpeed(actions: FunAction[]): speed {
-  if (actions.length < 2) return 0
+  if (actions.length < 2) return 0;
 
-  const requiredSpeeds: [speed, ms][] = []
+  const requiredSpeeds: [speed, ms][] = [];
 
-  let nextPeakIndex = 0
+  let nextPeakIndex = 0;
   for (let i = 0; i < actions.length; i++) {
-    const a = actions[i]
+    const a = actions[i];
     if (nextPeakIndex === i) {
       // Find next peak
-      nextPeakIndex = actions.findIndex((action, idx) => idx > i && isPeak(actions, idx) !== 0)
-      if (nextPeakIndex === -1) break
+      nextPeakIndex = actions.findIndex(
+        (action, idx) => idx > i && isPeak(actions, idx) !== 0,
+      );
+      if (nextPeakIndex === -1) break;
     }
-    const nextPeak = actions[nextPeakIndex]
-    if (!nextPeak) break
-    requiredSpeeds.push([Math.abs(speedBetween(a, nextPeak)), nextPeak.at - a.at])
+    const nextPeak = actions[nextPeakIndex];
+    if (!nextPeak) break;
+    requiredSpeeds.push([
+      Math.abs(speedBetween(a, nextPeak)),
+      nextPeak.at - a.at,
+    ]);
   }
 
   // sort by speed descending
-  const sorted = requiredSpeeds.sort((a, b) => a[0] - b[0]).reverse()
+  const sorted = requiredSpeeds.sort((a, b) => a[0] - b[0]).reverse();
 
   // return speed that is active for at least 50ms
-  return sorted.find(e => e[1] >= 50)?.[0] ?? 0
+  return sorted.find((e) => e[1] >= 50)?.[0] ?? 0;
 }
 
 /**
@@ -209,191 +254,202 @@ export function smoothCurve(
   iterations: number = 1,
   preserveEnds: boolean = false,
 ): FunAction[] {
-  const radius = 5
+  const radius = 5;
 
-  const positions = curve.map(e => e.pos)
+  const positions = curve.map((e) => e.pos);
 
   for (let iter = 0; iter < iterations; iter++) {
     for (let i = 0; i < curve.length; i++) {
       if (preserveEnds && (i === 0 || i === curve.length - 1)) {
-        continue
+        continue;
       }
 
-      let sum = 0
-      let weightSum = 0
+      let sum = 0;
+      let weightSum = 0;
 
       for (let j = -radius; j <= radius; j++) {
-        const index = i + j
+        const index = i + j;
         if (index >= 0 && index < curve.length) {
           // triangular weight distribution
-          const weight = Math.max(0, timeRadius - Math.abs(curve[index].at - curve[i].at))
-          sum += positions[index] * weight
-          weightSum += weight
+          const weight = Math.max(
+            0,
+            timeRadius - Math.abs(curve[index].at - curve[i].at),
+          );
+          sum += positions[index] * weight;
+          weightSum += weight;
         }
       }
 
-      curve[i].pos = positions[i] = sum / weightSum
+      curve[i].pos = positions[i] = sum / weightSum;
     }
   }
 
-  return curve
+  return curve;
 }
 
 /**
  * Splits a curve into segments between peaks
  */
 export function splitToSegments(actions: FunAction[]): FunAction[][] {
-  const segments: FunAction[][] = []
-  let prevPeakIndex = -1
+  const segments: FunAction[][] = [];
+  let prevPeakIndex = -1;
 
   // Find segments between peaks
   for (let i = 0; i < actions.length; i++) {
     if (isPeak(actions, i) !== 0) {
       if (prevPeakIndex !== -1) {
-        segments.push(actions.slice(prevPeakIndex, i + 1))
+        segments.push(actions.slice(prevPeakIndex, i + 1));
       }
-      prevPeakIndex = i
+      prevPeakIndex = i;
     }
   }
 
-  return segments
+  return segments;
 }
 
 /**
  * Connects segments back into a single array of actions
  */
 export function connectSegments(segments: FunAction[][]): FunAction[] {
-  return segments.flat()
-    .filter((e, i, a) => e !== a[i - 1])
+  return segments.flat().filter((e, i, a) => e !== a[i - 1]);
 }
 
 /**
  * Removes redundant points from a curve where points lie on nearly straight lines
  */
-export function simplifyLinearCurve(
-  curve: FunAction[],
-  threshold: number,
-) {
+export function simplifyLinearCurve(curve: FunAction[], threshold: number) {
   if (curve.length <= 2) {
-    return curve // Nothing to simplify
+    return curve; // Nothing to simplify
   }
 
-  const segments = splitToSegments(curve)
+  const segments = splitToSegments(curve);
   const simplifiedSegments = segments.map((segment) => {
     // First check if the entire segment can be simplified to just endpoints
     if (lineDeviation(segment) <= threshold) {
-      return [segment[0], segment.at(-1)!]
+      return [segment[0], segment.at(-1)!];
     }
 
-    const result = [segment[0]]
-    let startIdx = 0
+    const result = [segment[0]];
+    let startIdx = 0;
 
     // Examine each potential line segment
     while (startIdx < segment.length - 1) {
-      let endIdx = startIdx + 2 // At least consider the next point
+      let endIdx = startIdx + 2; // At least consider the next point
 
       // Try to extend the current line segment as far as possible
       while (endIdx <= segment.length - 1) {
         // Check if the current segment is straight enough
         if (lineDeviation(segment.slice(startIdx, endIdx + 1)) > threshold) {
-          break
+          break;
         }
-        endIdx++
+        endIdx++;
       }
 
       // We've found the longest valid line segment
-      endIdx = Math.max(startIdx + 1, endIdx - 1)
+      endIdx = Math.max(startIdx + 1, endIdx - 1);
 
       // Add the endpoint of this segment to our result
-      result.push(segment[endIdx])
+      result.push(segment[endIdx]);
 
       // Move to the next segment
-      startIdx = endIdx
+      startIdx = endIdx;
     }
 
-    return result
-  })
+    return result;
+  });
 
-  return connectSegments(simplifiedSegments)
+  return connectSegments(simplifiedSegments);
 }
 
-const HANDY_MAX_SPEED = 550
-const HANDY_MIN_INTERVAL = 60
-const HANDY_MAX_STRAIGHT_THRESHOLD = 3
+const HANDY_MAX_SPEED = 550;
+const HANDY_MIN_INTERVAL = 60;
+const HANDY_MAX_STRAIGHT_THRESHOLD = 3;
 /**
  * Handy has a max speed and a min interval between actions
  * This function will smooth the actions to fit those constraints
  */
 export function handySmooth(actions: FunAction[]): FunAction[] {
-  actions = actions.map(e => e.clone())
+  actions = actions.map((e) => e.clone());
   // pass 0: round at values
-  actions.map(e => e.pos = Math.round(e.pos))
+  actions.map((e) => (e.pos = Math.round(e.pos)));
 
   // pass 1: split into segments of [peak, ...nonpeaks, peak]
-  const segments = splitToSegments(actions)
+  const segments = splitToSegments(actions);
 
   // pass 2: remove non-peak actions that are too close to peaks
   function simplifySegment(segment: FunAction[]): FunAction[] {
-    if (segment.length <= 2) return segment
-    const first = segment[0], last = segment.at(-1)!
-    let middle = segment.slice(1, -1)
+    if (segment.length <= 2) return segment;
+    const first = segment[0],
+      last = segment.at(-1)!;
+    let middle = segment.slice(1, -1);
 
-    if (lineDeviation(segment) <= HANDY_MAX_STRAIGHT_THRESHOLD) return [first, last]
-    if (absSpeedBetween(first, last) > HANDY_MAX_SPEED) return [first, last]
+    if (lineDeviation(segment) <= HANDY_MAX_STRAIGHT_THRESHOLD)
+      return [first, last];
+    if (absSpeedBetween(first, last) > HANDY_MAX_SPEED) return [first, last];
 
     // split to 2 parts cannot create too high speed
     middle = middle.filter((e) => {
-      const speed = absSpeedBetween(first, e)
-      const restSpeed = absSpeedBetween(e, last)
-      return speed < HANDY_MAX_SPEED && restSpeed < HANDY_MAX_SPEED
-    })
+      const speed = absSpeedBetween(first, e);
+      const restSpeed = absSpeedBetween(e, last);
+      return speed < HANDY_MAX_SPEED && restSpeed < HANDY_MAX_SPEED;
+    });
 
     // middle cannot contain points too close to first or last
     middle = middle.filter((e) => {
-      return e.at - first.at >= HANDY_MIN_INTERVAL && last.at - e.at >= HANDY_MIN_INTERVAL
-    })
+      return (
+        e.at - first.at >= HANDY_MIN_INTERVAL &&
+        last.at - e.at >= HANDY_MIN_INTERVAL
+      );
+    });
 
-    if (!middle.length) return [first, last]
+    if (!middle.length) return [first, last];
     if (middle.length === 1) {
-      return straigten([first, middle[0], last])
+      return straigten([first, middle[0], last]);
     }
 
-    const middleDuration = middle.at(-1)!.at - middle[0].at
+    const middleDuration = middle.at(-1)!.at - middle[0].at;
     if (middleDuration < HANDY_MIN_INTERVAL) {
       // can place only a single point in the middle
       // find the point that is closest to the middle of the segment
-      const middlePoint = minBy(middle, e => Math.abs(e.at - middleDuration / 2))
-      return straigten([first, middlePoint, last])
+      const middlePoint = minBy(middle, (e) =>
+        Math.abs(e.at - middleDuration / 2),
+      );
+      return straigten([first, middlePoint, last]);
     }
 
     function straigten(segment: FunAction[]): FunAction[] {
-      if (segment.length <= 2) return segment
-      if (lineDeviation(segment) <= HANDY_MAX_STRAIGHT_THRESHOLD) return [segment[0], segment.at(-1)!]
-      return segment
+      if (segment.length <= 2) return segment;
+      if (lineDeviation(segment) <= HANDY_MAX_STRAIGHT_THRESHOLD)
+        return [segment[0], segment.at(-1)!];
+      return segment;
     }
 
-    return [first, ...simplifySegment(middle), last]
+    return [first, ...simplifySegment(middle), last];
   }
 
   const filteredSegments = segments.map((segment) => {
-    return simplifySegment(segment)
-  })
-  let filteredActions = connectSegments(filteredSegments)
+    return simplifySegment(segment);
+  });
+  let filteredActions = connectSegments(filteredSegments);
 
   // pass 3: merge points that are too close to each other
   for (let i = 1; i < filteredActions.length; i++) {
     // merge only poins that have <30 speed
-    const current = filteredActions[i]
-    const prev = filteredActions[i - 1]
-    if (isPeak(filteredActions, i) === 0 && isPeak(filteredActions, i - 1) === 0) continue
-    const speed = absSpeedBetween(prev, current)
-    if (speed > 10) continue
+    const current = filteredActions[i];
+    const prev = filteredActions[i - 1];
+    if (
+      isPeak(filteredActions, i) === 0 &&
+      isPeak(filteredActions, i - 1) === 0
+    )
+      continue;
+    const speed = absSpeedBetween(prev, current);
+    if (speed > 10) continue;
 
-    prev.pos = lerp(prev.pos, current.pos, 0.5)
-    prev.at = lerp(prev.at, current.at, 0.5)
+    prev.pos = lerp(prev.pos, current.pos, 0.5);
+    prev.at = lerp(prev.at, current.at, 0.5);
     // remove current point
-    filteredActions.splice(i, 1)
-    i--
+    filteredActions.splice(i, 1);
+    i--;
 
     // // If points are too close, remove the current point and adjust the previous point
     // if (current.at - prev.at < HANDY_MIN_INTERVAL) {
@@ -416,112 +472,132 @@ export function handySmooth(actions: FunAction[]): FunAction[] {
 
   // pass 4: if the speed between two points is too high, move them closer together
 
-  filteredActions = limitPeakSpeed(filteredActions, HANDY_MAX_SPEED)
+  filteredActions = limitPeakSpeed(filteredActions, HANDY_MAX_SPEED);
 
   // pass 5: simplify the curve
-  filteredActions = simplifyLinearCurve(filteredActions, HANDY_MAX_STRAIGHT_THRESHOLD)
+  filteredActions = simplifyLinearCurve(
+    filteredActions,
+    HANDY_MAX_STRAIGHT_THRESHOLD,
+  );
 
   // pass 6: round at and pos values
   filteredActions.forEach((e) => {
-    e.at = Math.round(e.at)
-    e.pos = Math.round(e.pos)
-  })
+    e.at = Math.round(e.at);
+    e.pos = Math.round(e.pos);
+  });
 
-  return filteredActions
+  return filteredActions;
 }
 
 /**
  * Calculates maximum deviation of points from a straight line between endpoints
  */
 export function lineDeviation(actions: FunAction[]): number {
-  if (actions.length <= 2) return 0
+  if (actions.length <= 2) return 0;
 
-  const first = actions[0]
-  const last = actions.at(-1)!
+  const first = actions[0];
+  const last = actions.at(-1)!;
 
-  let maxDeviation = 0
+  let maxDeviation = 0;
   // Check each point's distance from the line between first and last
   for (let i = 1; i < actions.length - 1; i++) {
-    const t = (actions[i].at - first.at) / (last.at - first.at)
-    const expectedPos = first.pos + (last.pos - first.pos) * t
-    const deviation = Math.abs(actions[i].pos - expectedPos)
+    const t = (actions[i].at - first.at) / (last.at - first.at);
+    const expectedPos = first.pos + (last.pos - first.pos) * t;
+    const deviation = Math.abs(actions[i].pos - expectedPos);
 
-    if (deviation > maxDeviation) maxDeviation = deviation
+    if (deviation > maxDeviation) maxDeviation = deviation;
   }
-  return maxDeviation
+  return maxDeviation;
 }
 
-export function limitPeakSpeed(actions: FunAction[], maxSpeed: number): FunAction[] {
-  const peaks = actionsToZigzag(actions)
+export function limitPeakSpeed(
+  actions: FunAction[],
+  maxSpeed: number,
+): FunAction[] {
+  const peaks = actionsToZigzag(actions);
 
-  const poss = peaks.map(e => e.pos)
+  const poss = peaks.map((e) => e.pos);
   for (let i = 0; i < 10; i++) {
-    let retry = false
+    let retry = false;
     // First calculate all changes
-    const lchanges = Array.from({ length: poss.length }, () => 0)
-    const rchanges = Array.from({ length: poss.length }, () => 0)
+    const lchanges = Array.from({ length: poss.length }, () => 0);
+    const rchanges = Array.from({ length: poss.length }, () => 0);
     for (let l = 0, r = 1; r < poss.length; l++, r++) {
-      const left = peaks[l], right = peaks[r]
-      const absSpeed = Math.abs(speedBetween(left, right))
-      if (absSpeed <= maxSpeed) continue
-      const height = right.pos - left.pos
-      const changePercent = (absSpeed - maxSpeed) / absSpeed
-      const totalChange = height * changePercent
+      const left = peaks[l],
+        right = peaks[r];
+      const absSpeed = Math.abs(speedBetween(left, right));
+      if (absSpeed <= maxSpeed) continue;
+      const height = right.pos - left.pos;
+      const changePercent = (absSpeed - maxSpeed) / absSpeed;
+      const totalChange = height * changePercent;
       // Split into left and right changes
-      lchanges[l] += totalChange / 2
-      rchanges[r] -= totalChange / 2
+      lchanges[l] += totalChange / 2;
+      rchanges[r] -= totalChange / 2;
     }
     // Merge changes first
     const changes = Array.from({ length: poss.length }, (_, i) => {
-      const lchange = lchanges[i]
-      const rchange = rchanges[i]
+      const lchange = lchanges[i];
+      const rchange = rchanges[i];
       // If signs are different, use the max absolute value with original sign
       // If signs are same, sum them
       return Math.sign(lchange) === Math.sign(rchange)
-        ? (Math.abs(lchange) > Math.abs(rchange) ? lchange : rchange)
-        : lchange + rchange
-    })
+        ? Math.abs(lchange) > Math.abs(rchange)
+          ? lchange
+          : rchange
+        : lchange + rchange;
+    });
     // Apply all changes at once
     for (let i = 0; i < poss.length; i++) {
-      poss[i] += changes[i]
-      peaks[i].pos = poss[i]
+      poss[i] += changes[i];
+      peaks[i].pos = poss[i];
     }
 
-    const speed = Math.max(...peaks.map((peak, idx) => {
-      const next = peaks[idx + 1]
-      return next ? Math.abs(speedBetween(peak, next)) : 0
-    }))
+    const speed = Math.max(
+      ...peaks.map((peak, idx) => {
+        const next = peaks[idx + 1];
+        return next ? Math.abs(speedBetween(peak, next)) : 0;
+      }),
+    );
     if (speed > maxSpeed) {
-      retry = true
+      retry = true;
     }
 
-    if (!retry) break
+    if (!retry) break;
   }
 
-  const segments = splitToSegments(actions)
+  const segments = splitToSegments(actions);
   for (let i = 0; i < segments.length; i++) {
-    const newLeftPos = peaks[i].pos, newRightPos = peaks[i + 1].pos
-    const segment = segments[i]
-    const leftAt = segment[0].at, rightAt = segment.at(-1)!.at
+    const newLeftPos = peaks[i].pos,
+      newRightPos = peaks[i + 1].pos;
+    const segment = segments[i];
+    const leftAt = segment[0].at,
+      rightAt = segment.at(-1)!.at;
     for (let j = 0; j < segment.length; j++) {
-      segment[j].pos = lerp(newLeftPos, newRightPos, unlerp(leftAt, rightAt, segment[j].at))
+      segment[j].pos = lerp(
+        newLeftPos,
+        newRightPos,
+        unlerp(leftAt, rightAt, segment[j].at),
+      );
     }
   }
 
-  return connectSegments(segments)
+  return connectSegments(segments);
 }
 
 /**
  * Generates statistics for a funscript's actions
  */
-export function toStats(actions: FunAction[], options: { durationSeconds: seconds }) {
-  const MaxSpeed = actionsRequiredMaxSpeed(actions)
-  const AvgSpeed = actionsAverageSpeed(actions)
+export function toStats(
+  actions: FunAction[],
+  options: { durationSeconds: seconds },
+) {
+  const MaxSpeed = actionsRequiredMaxSpeed(actions);
+  const AvgSpeed = actionsAverageSpeed(actions);
 
   return {
     Duration: secondsToDuration(options.durationSeconds),
     Actions: actions.filter((_, i) => isPeak(actions, i) !== 0).length,
     MaxSpeed: Math.round(MaxSpeed),
     AvgSpeed: Math.round(AvgSpeed),
-  }
+  };
 }

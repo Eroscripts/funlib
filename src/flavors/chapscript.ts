@@ -1,34 +1,53 @@
-import type { axis, channel, chapterName, JsonAction, JsonChapter, JsonFunscript, JsonMetadata, ms, pos, timeSpan } from '..'
-import { FunAction, FunChapter, FunMetadata, Funscript } from '..'
-import { sliceActions } from '../utils/chapters'
-import { axisIds, orderByChannel, orderTrimJson } from '../utils/converter'
-import { clerpAt } from '../utils/manipulations'
-import { compareWithOrder, mapObject } from '../utils/misc'
+import type {
+  axis,
+  channel,
+  chapterName,
+  JsonAction,
+  JsonChapter,
+  JsonFunscript,
+  JsonMetadata,
+  ms,
+  pos,
+  timeSpan,
+} from "..";
+import { FunAction, FunChapter, FunMetadata, Funscript } from "..";
+import { sliceActions } from "../utils/chapters";
+import {
+  axisIds,
+  axisToChannelName,
+  channelNameToAxis,
+  orderByChannel,
+  orderTrimJson,
+} from "../utils/converter";
+import { clerpAt } from "../utils/manipulations";
+import { compareWithOrder, mapObject } from "../utils/misc";
 
 export interface JsonChapChapter {
-  channel?: channel
-  startTime: timeSpan
-  endTime: timeSpan
-  name?: string
-  actions?: JsonAction[]
-  channels?: Record<channel, { actions: JsonAction[] }>
+  channel?: channel;
+  startTime: timeSpan;
+  endTime: timeSpan;
+  name?: string;
+  actions?: JsonAction[];
+  channels?: Record<channel, { actions: JsonAction[] }>;
 }
 
 /**
  * Action in script.actions, converted from chap.actions
  */
 export class ChapTimelineAction extends FunAction {
-  chapter: chapterName = ''
-  chapterAt: ms = 0
+  chapter: chapterName = "";
+  chapterAt: ms = 0;
 
-  constructor(action?: JsonAction & Partial<{ chapter: chapterName, chapterAt: ms }>) {
-    super(action)
-    if (action?.chapter) this.chapter = action.chapter
-    if (action?.chapterAt !== undefined) this.chapterAt = action.chapterAt
+  constructor(
+    action?: JsonAction & Partial<{ chapter: chapterName; chapterAt: ms }>,
+  ) {
+    super(action);
+    if (action?.chapter) this.chapter = action.chapter;
+    if (action?.chapterAt !== undefined) this.chapterAt = action.chapterAt;
   }
 
   toJSON() {
-    return orderTrimJson(this, { chapter: undefined, chapterAt: undefined })
+    return orderTrimJson(this, { chapter: undefined, chapterAt: undefined });
   }
 }
 
@@ -36,78 +55,83 @@ export class ChapTimelineAction extends FunAction {
  * Chapter in script.chapters
  */
 export class ChapChapter extends FunChapter {
-  actions: FunAction[]
-  channels: Record<channel, { actions: FunAction[] }>
+  actions: FunAction[];
+  channels: Record<channel, { actions: FunAction[] }>;
 
   get durationMs() {
-    return this.endAt - this.startAt
+    return this.endAt - this.startAt;
   }
 
   set durationMs(value) {
-    this.endAt = this.startAt + value
+    this.endAt = this.startAt + value;
   }
 
   constructor(chapter?: JsonChapChapter) {
-    super(chapter as any)
-    this.actions = chapter?.actions?.map(a => new FunAction(a)) ?? []
+    super(chapter as any);
+    this.actions = chapter?.actions?.map((a) => new FunAction(a)) ?? [];
     this.channels = !chapter?.channels
       ? {}
-      : mapObject(chapter.channels, channelData => ({
-          actions: channelData.actions.map(a => new FunAction(a)),
-        }))
+      : mapObject(chapter.channels, (channelData) => ({
+          actions: channelData.actions.map((a) => new FunAction(a)),
+        }));
   }
 
-  into(timelineChapter: TimelineChapter, channel?: channel): ChapTimelineAction[] {
+  into(
+    timelineChapter: TimelineChapter,
+    channel?: channel,
+  ): ChapTimelineAction[] {
     const actions = !channel
       ? this.actions
-      : this.channels?.[channel]?.actions ?? []
+      : (this.channels?.[channel]?.actions ?? []);
 
-    if (!actions.length) return []
-    const { startAt, endAt } = timelineChapter
-    const chapterDuration = this.endAt - this.startAt
-    const timelineDuration = endAt - startAt
+    if (!actions.length) return [];
+    const { startAt, endAt } = timelineChapter;
+    const chapterDuration = this.endAt - this.startAt;
+    const timelineDuration = endAt - startAt;
 
     // Calculate how many complete loops we can fit if looping is enabled
     const maxLoops = !timelineChapter.loop
       ? 1
-      : 1 + Math.ceil(timelineDuration / (chapterDuration / timelineChapter.speed))
+      : 1 +
+        Math.ceil(timelineDuration / (chapterDuration / timelineChapter.speed));
 
     return Array.from({ length: maxLoops })
       .flatMap((_, loop) => {
         return actions.map((action) => {
-          const at = action.at - timelineChapter.offset + loop * chapterDuration
+          const at =
+            action.at - timelineChapter.offset + loop * chapterDuration;
 
           return new ChapTimelineAction({
             at: startAt + at / timelineChapter.speed,
             pos: action.pos,
             chapter: this.name,
             chapterAt: action.at,
-          })
-        })
+          });
+        });
       })
-      .filter(action => startAt <= action.at && action.at <= endAt)
+      .filter((action) => startAt <= action.at && action.at <= endAt);
   }
 
   static override jsonShape = {
-    id: '',
+    id: "",
     startTime: undefined,
     endTime: undefined,
-    name: '',
+    name: "",
     actions: [],
     channels: {},
-  }
+  };
 
   toJSON() {
-    return orderTrimJson(this)
+    return orderTrimJson(this);
   }
 }
 
 export interface JsonTimelineChapter extends Partial<JsonChapter> {
-  offset?: ms
-  loop?: boolean
-  speed?: number
-  startAt?: ms
-  endAt?: ms
+  offset?: ms;
+  loop?: boolean;
+  speed?: number;
+  startAt?: ms;
+  endAt?: ms;
 }
 
 /**
@@ -115,17 +139,17 @@ export interface JsonTimelineChapter extends Partial<JsonChapter> {
  */
 export class TimelineChapter extends FunChapter {
   /** shift relative to chapter start. Positive shift drops actions before the shift */
-  offset: ms = 0
+  offset: ms = 0;
   /** If chap should be repeated to fill the duration */
-  loop = true
+  loop = true;
   /** `at` divider */
-  speed = 1
+  speed = 1;
 
   constructor(chapter?: JsonTimelineChapter) {
-    super(chapter as any)
-    this.offset = chapter?.offset ?? 0
-    this.loop = chapter?.loop ?? true
-    this.speed = chapter?.speed ?? 1
+    super(chapter as any);
+    this.offset = chapter?.offset ?? 0;
+    this.loop = chapter?.loop ?? true;
+    this.speed = chapter?.speed ?? 1;
   }
 
   static override jsonShape = {
@@ -133,126 +157,154 @@ export class TimelineChapter extends FunChapter {
     offset: 0,
     loop: true,
     speed: 1,
-  }
+  };
 }
 
 export class ChapMetadata extends FunMetadata {
-  static override Chapter = TimelineChapter
-  declare chapters: TimelineChapter[]
+  static override Chapter = TimelineChapter;
+  declare chapters: TimelineChapter[];
 }
 
 export class ChapScript extends Funscript {
-  static override Metadata = ChapMetadata
-  static override Chapter = ChapChapter
-  static override Action = ChapTimelineAction
-  declare metadata: ChapMetadata
+  static override Metadata = ChapMetadata;
+  static override Chapter = ChapChapter;
+  static override Action = ChapTimelineAction;
+  declare metadata: ChapMetadata;
 
-  chapters: Record<chapterName, ChapChapter>
+  chapters: Record<chapterName, ChapChapter>;
 
   constructor(
-    funscript?: Omit<JsonFunscript, 'metadata'> & {
-      chapters?: Record<chapterName, JsonChapChapter>
-      metadata?: Omit<JsonMetadata, 'chapters'> & {
-        chapters?: JsonTimelineChapter[]
-      }
+    funscript?: Omit<JsonFunscript, "metadata"> & {
+      chapters?: Record<chapterName, JsonChapChapter>;
+      metadata?: Omit<JsonMetadata, "chapters"> & {
+        chapters?: JsonTimelineChapter[];
+      };
     },
-    extras?: { id?: axis, file?: string, axes?: JsonFunscript[], parent?: Funscript },
+    extras?: {
+      id?: axis;
+      file?: string;
+      axes?: JsonFunscript[];
+      parent?: Funscript;
+    },
   ) {
-    super(funscript as any, extras)
-    this.chapters = mapObject(funscript?.chapters ?? {}, c => new ChapChapter(c as any))
+    super(funscript as any, extras);
+    this.chapters = mapObject(
+      funscript?.chapters ?? {},
+      (c) => new ChapChapter(c as any),
+    );
 
-    const base = this.constructor as typeof Funscript
-    const allChapterAxes = new Set(Object.values(this.chapters).flatMap(c => Object.keys(c.channels) ?? []))
+    const base = this.constructor as typeof Funscript;
+    const allChapterAxes = new Set(
+      Object.values(this.chapters).flatMap(
+        (c) => Object.keys(c.channels) ?? [],
+      ),
+    );
     for (const x of allChapterAxes) {
-      this.channels[x] ??= new base.Channel({ actions: [] }, { channel: x, parent: this })
+      this.channels[x] ??= new base.Channel(
+        { actions: [] },
+        { channel: x, parent: this },
+      );
     }
-    this.listChannels.sort(orderByChannel)
+    this.listChannels.sort(orderByChannel);
   }
 
   recalculateActions(): this {
     // Calculate L0 actions
     this.actions = this.metadata.chapters
-      .flatMap(c => this.chapters[c.name]?.into(c) ?? [])
-      .sort((a, b) => a.at - b.at)
+      .flatMap((c) => this.chapters[c.name]?.into(c) ?? [])
+      .sort((a, b) => a.at - b.at);
 
     // Update existing axes actions only (assume all axes exist)
     this.listChannels.forEach((axisScript) => {
       const axisActions = this.metadata.chapters
-        .flatMap(c => this.chapters[c.name]?.into(c, axisScript.channel) ?? [])
-        .sort((a, b) => a.at - b.at)
+        .flatMap(
+          (c) => this.chapters[c.name]?.into(c, axisScript.channel) ?? [],
+        )
+        .sort((a, b) => a.at - b.at);
 
       // Convert ChapActions to FunActions for the axis
-      axisScript.actions = axisActions.map(chapAction => new FunAction({
-        at: chapAction.at,
-        pos: chapAction.pos,
-      }))
-    })
+      axisScript.actions = axisActions.map(
+        (chapAction) =>
+          new FunAction({
+            at: chapAction.at,
+            pos: chapAction.pos,
+          }),
+      );
+    });
 
-    return this
+    return this;
   }
 
   addTimelineChapter(timelineChapter: JsonTimelineChapter) {
-    const chapter = new TimelineChapter(timelineChapter)
-    this.metadata.chapters.push(chapter)
+    const chapter = new TimelineChapter(timelineChapter);
+    this.metadata.chapters.push(chapter);
     // Sort chapters by start time
-    this.metadata.chapters.sort((a, b) => a.startAt - b.startAt)
-    return chapter
+    this.metadata.chapters.sort((a, b) => a.startAt - b.startAt);
+    return chapter;
   }
 
   removeTimelineChapter(chapter: TimelineChapter): this {
-    const index = this.metadata.chapters.findIndex(c => c.name === chapter.name)
+    const index = this.metadata.chapters.findIndex(
+      (c) => c.name === chapter.name,
+    );
     if (index !== -1) {
-      this.metadata.chapters.splice(index, 1)
+      this.metadata.chapters.splice(index, 1);
     }
-    return this
+    return this;
   }
 
   clearTimeline(startAt: ms, endAt: ms): this {
-    const newChapters = this.metadata.chapters
-      .flatMap((chapter) => {
-        // Chapter is completely outside the splice range - keep as is
-        if (chapter.endAt <= startAt) return [chapter]
-        if (chapter.startAt >= endAt) return [chapter]
+    const newChapters = this.metadata.chapters.flatMap((chapter) => {
+      // Chapter is completely outside the splice range - keep as is
+      if (chapter.endAt <= startAt) return [chapter];
+      if (chapter.startAt >= endAt) return [chapter];
 
-        // Chapter is completely within the splice range - drop it
-        if (startAt <= chapter.startAt && chapter.endAt <= endAt) return []
+      // Chapter is completely within the splice range - drop it
+      if (startAt <= chapter.startAt && chapter.endAt <= endAt) return [];
 
-        const startChapter = chapter.clone()
-        startChapter.endAt = startAt
-        const endChapter = chapter.clone()
-        endChapter.offset += (endAt - chapter.startAt) * (chapter.speed || 1)
-        endChapter.startAt = endAt
+      const startChapter = chapter.clone();
+      startChapter.endAt = startAt;
+      const endChapter = chapter.clone();
+      endChapter.offset += (endAt - chapter.startAt) * (chapter.speed || 1);
+      endChapter.startAt = endAt;
 
-        const chap = this.chapters[chapter.name]
-        if ((chap as any)?.loop && endChapter.offset > chap.endAt) {
-          endChapter.offset %= (chap.endAt - chap.startAt)
-        }
-        // if (endChapter.offset > )
-        if (chapter.endAt < endAt) return [startChapter]
-        if (chapter.startAt > startAt) return [endChapter]
-        return [startChapter, endChapter]
-      })
+      const chap = this.chapters[chapter.name];
+      if ((chap as any)?.loop && endChapter.offset > chap.endAt) {
+        endChapter.offset %= chap.endAt - chap.startAt;
+      }
+      // if (endChapter.offset > )
+      if (chapter.endAt < endAt) return [startChapter];
+      if (chapter.startAt > startAt) return [endChapter];
+      return [startChapter, endChapter];
+    });
 
-    this.metadata.chapters = newChapters.sort((a, b) => a.startAt - b.startAt)
-    return this
+    this.metadata.chapters = newChapters.sort((a, b) => a.startAt - b.startAt);
+    return this;
   }
 
   /** Get all unique axes used across all chapters */
   getChapterAxes(): axis[] {
     // skip L0 for now
-    return [...new Set(Object.values(this.chapters).flatMap(c => c.axes?.map(a => a.id) ?? []))]
-      .sort((a, b) => compareWithOrder(a, b, axisIds))
+    return [
+      ...new Set(
+        Object.values(this.chapters).flatMap((c) =>
+          Object.keys(c.channels).map((name) => channelNameToAxis(name)),
+        ),
+      ),
+    ].sort((a, b) => compareWithOrder(a, b, axisIds));
   }
 
   static fromFunscript(
     funscript: Funscript,
-    { chapters, sliceActionsMode }:
-    { chapters: FunChapter[], sliceActionsMode: 'lerp' | 'empty' },
+    {
+      chapters,
+      sliceActionsMode,
+    }: { chapters: FunChapter[]; sliceActionsMode: "lerp" | "empty" },
   ): ChapScript {
-    const cs = new ChapScript(funscript)
+    const cs = new ChapScript(funscript);
 
     // If chapters are provided, slice the funscript into chapters
-    if (!chapters?.length) return cs
+    if (!chapters?.length) return cs;
 
     // Utility function to slice and convert actions for a specific axis
     const sliceAxisActions = (actions: FunAction[], chapter: ChapChapter) => {
@@ -260,45 +312,61 @@ export class ChapScript extends Funscript {
         actions,
         { startAt: chapter.startAt, endAt: chapter.endAt },
         sliceActionsMode,
-      )
+      );
 
-      return slicedActions.map(action => new ChapTimelineAction({
-        at: action.at - chapter.startAt,
-        pos: action.pos,
-        chapter: chapter.name,
-        chapterAt: action.at - chapter.startAt,
-      }))
-    }
+      return slicedActions.map(
+        (action) =>
+          new ChapTimelineAction({
+            at: action.at - chapter.startAt,
+            pos: action.pos,
+            chapter: chapter.name,
+            chapterAt: action.at - chapter.startAt,
+          }),
+      );
+    };
 
     // Process chapters for L0 and multi-axis
     cs.chapters = Object.fromEntries(
       chapters.map((chapterJson) => {
-        const chapter = new ChapChapter(JSON.parse(JSON.stringify(chapterJson)))
+        const chapter = new ChapChapter(
+          JSON.parse(JSON.stringify(chapterJson)),
+        );
 
         // Process L0 actions
-        chapter.actions = sliceAxisActions(funscript.actions, chapter)
+        chapter.actions = sliceAxisActions(funscript.actions, chapter);
 
         // Process multi-axis actions if present
         if (funscript.listChannels.length) {
-          chapter.channels = funscript.axes.map(axisScript => ({
-            id: axisScript.id,
-            actions: sliceAxisActions(axisScript.actions, chapter),
-          })).filter(axisData => axisData.actions.length)
+          chapter.channels = Object.fromEntries(
+            funscript.listChannels
+              .map(
+                (axisScript) =>
+                  [
+                    axisScript.channel,
+                    {
+                      actions: sliceAxisActions(axisScript.actions, chapter),
+                    },
+                  ] as const,
+              )
+              .filter(([, axisData]) => axisData.actions.length),
+          );
         }
 
-        return [chapter.name, chapter]
+        return [chapter.name, chapter];
       }),
-    )
+    );
 
-    return cs
+    return cs;
   }
 
   getPosAt(at: ms, axis?: axis): pos {
-    const actions = !axis ? this.actions : this.axes.find(a => a.id === axis)?.actions
-    return clerpAt(actions ?? [], at)
+    const actions = !axis
+      ? this.actions
+      : this.channels[axisToChannelName(axis)]?.actions;
+    return clerpAt(actions ?? [], at);
   }
 }
-ChapScript.Channel = ChapScript as never
+ChapScript.Channel = ChapScript as never;
 
 /*
 TODO: Multi-Axis ChapScript Implementation Checklist

@@ -65,16 +65,26 @@
       "$ref": "#/$defs/metadata"
     }
   },
-  "anyOf": [
-    { "required": ["actions"] },
-    { "required": ["channels"] }
-  ],
+  "anyOf": [{ "required": ["actions"] }, { "required": ["channels"] }],
 
   "$defs": {
     "axisId": {
       "description": "Identifier for an axis (L0-L2, R0-R2, A0-A2, V0-V2). Further axes /[LRAV][3-9]/ are not used by any known device.",
       "type": "string",
-      "enum": ["L0", "L1", "L2", "R0", "R1", "R2", "A0", "A1", "A2", "V0", "V1", "V2"]
+      "enum": [
+        "L0",
+        "L1",
+        "L2",
+        "R0",
+        "R1",
+        "R2",
+        "A0",
+        "A1",
+        "A2",
+        "V0",
+        "V1",
+        "V2"
+      ]
     },
     "action": {
       "description": "A single action point with time and position.",
