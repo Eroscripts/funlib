@@ -1,4 +1,27 @@
-<title>Funscript Merger</title>
+<head>
+  <title>Funscript Merger</title>
+  <meta
+    name="description"
+    content="Merge multi-axis .funscript folders locally in your browser."
+  />
+  <meta property="og:type" content="website" />
+  <meta
+    property="og:url"
+    content="https://eroscripts.github.io/funlib/merger/"
+  />
+  <meta property="og:title" content="Funscript Merger" />
+  <meta
+    property="og:description"
+    content="Merge multi-axis .funscript folders locally in your browser."
+  />
+  <meta
+    property="og:image"
+    content="https://eroscripts.github.io/funlib/og-merger.png"
+  />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
