@@ -153,7 +153,7 @@
         true,
       );
       button(
-        "Funscript v1.1",
+        "Funscript v1.1 (deprecated)",
         () =>
           download(
             output.script.toJsonText({ version: "1.1" }),

@@ -113,7 +113,7 @@ export interface JsonMetadata {
 }
 /** Schema for the Funscript format. */
 export interface JsonFunscript {
-  /** Funscript version string. Supports 1.0 (single-axis), 1.1 (multi-axis with axes array), and 2.0 (multi-axis with channels object). */
+  /** Funscript version string. Supports 1.0 (single-axis), 1.1 (deprecated, multi-axis with axes array), and 2.0 (multi-axis with channels object). */
   version?: "1.0" | "1.1" | "2.0";
   /** Indicates if the axes movement is inverted. Deprecated: Not widely supported. */
   /** @deprecated Not widely supported */
@@ -123,7 +123,7 @@ export interface JsonFunscript {
   range?: number;
   /** Default actions for the primary axis. The primary axis is L0 (stroke), or inferred from file extension prefix (e.g. 'video.roll.funscript' → R1). In version 2.0, if both `actions` and `channels.stroke` are present, player should prefer `actions` for single-axis devices (e.g., Handy), and `channels.stroke` for multi-axis devices (e.g., SR6). Required unless `channels` is provided. */
   actions?: JsonAction[];
-  /** Actions defined per axis. Used in version 1.1 for multi-axis scripts. */
+  /** @deprecated Actions defined per axis. Used in deprecated version 1.1 for multi-axis scripts; use channels (v2.0) instead. */
   axes?: { id: axisId; actions: JsonAction[] }[];
   /** Actions defined per channel. Used in version 2.0 for multi-axis scripts with named channels (e.g., stroke, roll, pitch, surge, sway, twist, suck). */
   channels?: Record<channel, { actions: JsonAction[] }>;

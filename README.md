@@ -71,7 +71,7 @@ The library supports three format versions:
 }
 ```
 
-### Version 1.1 (Multi-Axis with axes array)
+### Version 1.1 (Deprecated — Multi-Axis with axes array)
 
 ```json
 {
@@ -119,7 +119,7 @@ const copy = script.clone();
 
 // Export to different versions
 script.toJsonText({ version: "1.0" }); // Single-axis format
-script.toJsonText({ version: "1.1" }); // Multi-axis with axes array
+script.toJsonText({ version: "1.1" }); // Deprecated: multi-axis with axes array
 script.toJsonText({ version: "2.0" }); // Multi-axis with channels object
 ```
 
