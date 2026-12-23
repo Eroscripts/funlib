@@ -830,7 +830,7 @@ function baseName(path: string): string {
                   <span
                     v-for="(axis, idx) in row.item.axes"
                     :key="`${axis}-${idx}`"
-                    class="min-w-14 rounded border border-border bg-background px-1.5 py-0.2 text-center text-xs text-foreground/80"
+                    class="min-w-11 rounded border border-border bg-background px-1 py-0.2 text-center text-xs text-foreground/80"
                     :style="axisBadgeStyle(row.key, idx)"
                     :title="axisBadgeTitle(row.key, idx, axis)"
                   >
