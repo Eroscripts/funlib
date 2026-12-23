@@ -730,7 +730,8 @@ function baseName(path: string): string {
                 :style="{
                   paddingLeft: `${row.depth * 18 + 10}px`,
                   backgroundImage: waveformBgs[row.key],
-                  backgroundSize: '100% 100%',
+                  backgroundPosition: `${row.depth * 18 + 10}px 0`,
+                  backgroundSize: `calc(100% - ${row.depth * 18 + 10}px) 100%`,
                   backgroundRepeat: 'no-repeat',
                 }"
                 @click="row.expandable && toggleInSet('items', row.key)"
@@ -855,7 +856,8 @@ function baseName(path: string): string {
               :style="{
                 paddingLeft: `${row.depth * 18 + 26}px`,
                 backgroundImage: waveformBgs[row.key],
-                backgroundSize: '100% 100%',
+                backgroundPosition: `${row.depth * 18 + 26}px 0`,
+                backgroundSize: `calc(100% - ${row.depth * 18 + 26}px) 100%`,
                 backgroundRepeat: 'no-repeat',
               }"
             >
