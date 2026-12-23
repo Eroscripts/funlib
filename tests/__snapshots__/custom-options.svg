@@ -18,12 +18,7 @@
   </g>
   <g class="funsvg-lines" transform="translate(60, 30)" stroke-width="2" fill="none" stroke-linecap="round">
     <path d="M 2 35 L 107.14 35" stroke="#00eeff"></path>
-    <path d="M 107.14 35 L 212.29 35.66" stroke="#00f1ff"></path>
-    <path d="M 212.29 35.66 L 317.43 35" stroke="#00f1ff"></path>
-    <path d="M 317.43 35 L 422.57 35.66" stroke="#00f1ff"></path>
-    <path d="M 422.57 35.66 L 527.71 35" stroke="#00f1ff"></path>
-    <path d="M 527.71 35 L 632.86 35.66" stroke="#00f1ff"></path>
-    <path d="M 632.86 35.66 L 738 35" stroke="#00f1ff"></path>
+    <path d="M 107.14 35 L 212.29 35.66 L 317.43 35 L 422.57 35.66 L 527.71 35 L 632.86 35.66 L 738 35" stroke="#00f1ff"></path>
   </g>
   <g class="funsvg-titles">
     <text class="funsvg-axis" x="30" y="54" font-size="45px" font-family="Arial" text-anchor="middle" dominant-baseline="middle"> L0 </text>

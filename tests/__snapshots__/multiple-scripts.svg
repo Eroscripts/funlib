@@ -15,11 +15,7 @@
     <rect class="funsvg-bg-graph" x="46" width="644" y="20" height="32" fill="url(#funsvg-grad--6-0)" opacity="0.2"></rect>
   </g>
   <g class="funsvg-lines" transform="translate(46, 20)" stroke-width="0.5" fill="none" stroke-linecap="round">
-    <path d="M 0.5 8.25 L 129.1 23.75" stroke="#e8bd00"></path>
-    <path d="M 129.1 23.75 L 257.7 8.25" stroke="#e8bd00"></path>
-    <path d="M 257.7 8.25 L 386.3 23.75" stroke="#e8bd00"></path>
-    <path d="M 386.3 23.75 L 514.9 8.25" stroke="#e8bd00"></path>
-    <path d="M 514.9 8.25 L 643.5 23.75" stroke="#e8bd00"></path>
+    <path d="M 0.5 8.25 L 129.1 23.75 L 257.7 8.25 L 386.3 23.75 L 514.9 8.25 L 643.5 23.75" stroke="#e8bd00"></path>
   </g>
   <g class="funsvg-titles">
     <g class="funsvg-titles-halo" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent">
@@ -61,19 +57,8 @@
   </g>
   <g class="funsvg-lines" transform="translate(46, 20)" stroke-width="0.5" fill="none" stroke-linecap="round">
     <path d="M 0.5 16 L 26.22 9.49" stroke="#ff00bb"></path>
-    <path d="M 51.94 22.82 L 77.66 16.31" stroke="#ff00c0"></path>
-    <path d="M 77.66 16.31 L 103.38 9.49" stroke="#ff00c0"></path>
-    <path d="M 129.1 22.82 L 154.82 16.31" stroke="#ff00c0"></path>
-    <path d="M 154.82 16.31 L 180.54 9.49" stroke="#ff00c0"></path>
-    <path d="M 206.26 22.82 L 231.98 16.31" stroke="#ff00c0"></path>
-    <path d="M 231.98 16.31 L 257.7 9.49" stroke="#ff00c0"></path>
-    <path d="M 283.42 22.82 L 309.14 16.31" stroke="#ff00c0"></path>
-    <path d="M 309.14 16.31 L 334.86 9.49" stroke="#ff00c0"></path>
-    <path d="M 26.22 9.49 L 51.94 22.82" stroke="#3f4f00"></path>
-    <path d="M 103.38 9.49 L 129.1 22.82" stroke="#3f4f00"></path>
-    <path d="M 180.54 9.49 L 206.26 22.82" stroke="#3f4f00"></path>
-    <path d="M 257.7 9.49 L 283.42 22.82" stroke="#3f4f00"></path>
-    <path d="M 334.86 9.49 L 360.58 22.82" stroke="#3f4f00"></path>
+    <path d="M 51.94 22.82 L 77.66 16.31 L 103.38 9.49 M 129.1 22.82 L 154.82 16.31 L 180.54 9.49 M 206.26 22.82 L 231.98 16.31 L 257.7 9.49 M 283.42 22.82 L 309.14 16.31 L 334.86 9.49" stroke="#ff00c0"></path>
+    <path d="M 26.22 9.49 L 51.94 22.82 M 103.38 9.49 L 129.1 22.82 M 180.54 9.49 L 206.26 22.82 M 257.7 9.49 L 283.42 22.82 M 334.86 9.49 L 360.58 22.82" stroke="#3f4f00"></path>
   </g>
   <g class="funsvg-titles">
     <g class="funsvg-titles-halo" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent">

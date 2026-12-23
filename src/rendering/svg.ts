@@ -180,22 +180,52 @@ export function toSvgLines(
   const { width, height } = ctx;
   const round = (x: number) => +x.toFixed(2);
 
-  function lineToStroke(a: FunAction, b: FunAction) {
-    const at = (a: FunAction) =>
-      round((a.at / durationMs) * (width - 2 * lineWidth) + lineWidth);
-    const pos = (a: FunAction) =>
-      round(((100 - a.pos) * (height - 2 * lineWidth)) / 100 + lineWidth);
-    return `M ${at(a)} ${pos(a)} L ${at(b)} ${pos(b)}`;
-  }
+  const xScale = (width - 2 * lineWidth) / durationMs;
+  const yScale = (height - 2 * lineWidth) / 100;
+  const atX = (a: FunAction) => round(a.at * xScale + lineWidth);
+  const posY = (a: FunAction) => round((100 - a.pos) * yScale + lineWidth);
+
   const lines = actionsToLines(script.actions);
   mergeLinesSpeed(lines, mergeLimit);
 
   lines.sort((a, b) => a[2] - b[2]);
+
+  // Group consecutive same-color segments into one <path> (preserving slow->fast z-order)
   // global styles: stroke-width="${w}" fill="none" stroke-linecap="round"
-  return lines.map(
-    ([a, b, speed]) =>
-      `<path d="${lineToStroke(a, b)}" stroke="${speedToHexCached(speed)}"></path>`,
-  );
+  const paths: string[] = [];
+  let curColor = "";
+  let curParts: string[] = [];
+  let prevX = Number.NaN;
+  let prevY = Number.NaN;
+
+  for (let i = 0; i < lines.length; i++) {
+    const [a, b, speed] = lines[i];
+    const color = speedToHexCached(speed);
+    const x1 = atX(a);
+    const y1 = posY(a);
+    const x2 = atX(b);
+    const y2 = posY(b);
+
+    if (color !== curColor) {
+      if (curParts.length > 0) {
+        paths.push(
+          `<path d="${curParts.join(" ")}" stroke="${curColor}"></path>`,
+        );
+      }
+      curColor = color;
+      curParts = [`M ${x1} ${y1} L ${x2} ${y2}`];
+    } else if (x1 === prevX && y1 === prevY) {
+      curParts.push(`L ${x2} ${y2}`);
+    } else {
+      curParts.push(`M ${x1} ${y1} L ${x2} ${y2}`);
+    }
+    prevX = x2;
+    prevY = y2;
+  }
+  if (curParts.length > 0) {
+    paths.push(`<path d="${curParts.join(" ")}" stroke="${curColor}"></path>`);
+  }
+  return paths;
 }
 
 /**
@@ -231,19 +261,24 @@ export function toSvgBackgroundGradient(
     });
     return ra;
   });
-  // merge lines so they are at least 500 long
-  for (let i = 0; i < lines.length - 1; i++) {
-    const [a, b, ab] = lines[i],
-      [c, d, cd] = lines[i + 1];
-    if (d.at - a.at < 1000) {
-      const speed =
-        (ab * (b.at - a.at) + cd * (d.at - c.at)) /
-        (b.at - a.at + (d.at - c.at));
-      lines.splice(i, 2, [a, d, speed]);
-      i--;
+  // merge lines so they are at least 1000ms long (O(n))
+  const merged: [FunAction, FunAction, number][] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const cur = lines[i];
+    if (merged.length > 0) {
+      const [a, b, ab] = merged[merged.length - 1];
+      const [c, d, cd] = cur;
+      if (d.at - a.at < 1000) {
+        const speed =
+          (ab * (b.at - a.at) + cd * (d.at - c.at)) /
+          (b.at - a.at + (d.at - c.at));
+        merged[merged.length - 1] = [a, d, speed];
+        continue;
+      }
     }
+    merged.push([cur[0], cur[1], cur[2]]);
   }
-  let stops = lines
+  let stops = merged
     .filter((e, i, a) => {
       const p = a[i - 1],
         n = a[i + 1];
@@ -256,9 +291,9 @@ export function toSvgBackgroundGradient(
       return { at, speed };
     });
   // add start, first, last, end stops
-  if (lines.length) {
-    const first = lines[0],
-      last = lines.at(-1)!;
+  if (merged.length) {
+    const first = merged[0],
+      last = merged.at(-1)!;
     stops.unshift({ at: first[0].at, speed: first[2] });
     if (first[0].at > 100) {
       stops.unshift({ at: first[0].at - 100, speed: 0 });

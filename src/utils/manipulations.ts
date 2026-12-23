@@ -96,25 +96,31 @@ export function isPeak(actions: FunAction[], index: number): -1 | 0 | 1 {
  * Converts an array of actions into an array of lines with speed calculations
  */
 export function actionsToLines(actions: FunAction[]) {
-  return actions
-    .map((e, i, a) => {
-      const p = a[i - 1];
-      if (!p) return null!;
-      const speed = speedBetween(p, e);
-      return Object.assign(
-        [p, e, Math.abs(speed)] as [FunAction, FunAction, number],
-        {
-          speed,
-          absSpeed: Math.abs(speed),
-          speedSign: Math.sign(speed),
-          dat: e.at - p.at,
-          atStart: p.at,
-          atEnd: e.at,
-        },
-      );
-    })
-    .slice(1)
-    .filter((e) => e[0].at < e[1].at);
+  type ActionLine = [FunAction, FunAction, number] & {
+    speed: number;
+    absSpeed: number;
+    speedSign: number;
+    dat: number;
+    atStart: ms;
+    atEnd: ms;
+  };
+  const out: ActionLine[] = [];
+  for (let i = 1; i < actions.length; i++) {
+    const p = actions[i - 1];
+    const e = actions[i];
+    if (p.at >= e.at) continue;
+    const speed = speedBetween(p, e);
+    const absSpeed = Math.abs(speed);
+    const line = [p, e, absSpeed] as ActionLine;
+    line.speed = speed;
+    line.absSpeed = absSpeed;
+    line.speedSign = Math.sign(speed);
+    line.dat = e.at - p.at;
+    line.atStart = p.at;
+    line.atEnd = e.at;
+    out.push(line);
+  }
+  return out;
 }
 
 /**
@@ -132,18 +138,26 @@ export function mergeLinesSpeed(
   mergeLimit: number,
 ) {
   if (!mergeLimit) return lines;
+  const len = lines.length;
   let j = 0;
-  for (let i = 0; i < lines.length - 1; i = j + 1) {
-    for (j = i; j < lines.length - 1; j++) {
-      if (lines[i].speedSign !== lines[j + 1].speedSign) break;
+  for (let i = 0; i < len - 1; i = j + 1) {
+    const sign = lines[i].speedSign;
+    for (j = i; j < len - 1; j++) {
+      if (sign !== lines[j + 1].speedSign) break;
     }
-    const f = lines.slice(i, j + 1);
     if (i === j) continue;
-    if (listToSum(f.map((e) => e.dat)) > mergeLimit) continue;
-    const avgSpeed =
-      listToSum(f.map((e) => e.absSpeed * e.dat)) /
-      listToSum(f.map((e) => e.dat));
-    f.map((e) => (e[2] = avgSpeed));
+    let totalDat = 0;
+    let weighted = 0;
+    for (let k = i; k <= j; k++) {
+      const l = lines[k];
+      totalDat += l.dat;
+      weighted += l.absSpeed * l.dat;
+    }
+    if (totalDat > mergeLimit) continue;
+    const avgSpeed = weighted / totalDat;
+    for (let k = i; k <= j; k++) {
+      lines[k][2] = avgSpeed;
+    }
   }
   return lines;
 }
@@ -182,62 +196,63 @@ export function smoothActions(
 }
 
 export function actionsAverageSpeed(actions: FunAction[]) {
-  const zigzag = actionsToZigzag(actions);
-  const fast = zigzag.filter((e, i, arr) => {
-    const prev = arr[i - 1];
-    return prev && Math.abs(speedBetween(prev, e)) > 30;
-  });
+  const fast: FunAction[] = [];
+  let prevPeak: FunAction | undefined;
+  for (let i = 0; i < actions.length; i++) {
+    if (isPeak(actions, i) === 0) continue;
+    const peak = actions[i];
+    if (prevPeak && Math.abs(speedBetween(prevPeak, peak)) > 30) {
+      fast.push(peak);
+    }
+    prevPeak = peak;
+  }
 
-  return (
-    listToSum(
-      fast.map((e, i, arr) => {
-        const prev = arr[i - 1];
-        const next = arr[i + 1];
-        const speedTo = prev ? Math.abs(speedBetween(prev, e)) : 0;
-        const datNext = next ? next.at - e.at : 0;
-        return speedTo * datNext;
-      }),
-    ) /
-    (listToSum(
-      fast.map((e, i, arr) => {
-        const next = arr[i + 1];
-        return next ? next.at - e.at : 0;
-      }),
-    ) || 1)
-  );
+  let weightedSum = 0;
+  let totalDat = 0;
+  for (let i = 0; i < fast.length; i++) {
+    const e = fast[i];
+    const next = fast[i + 1];
+    if (!next) continue;
+    const datNext = next.at - e.at;
+    totalDat += datNext;
+    const prev = fast[i - 1];
+    if (prev) {
+      weightedSum += Math.abs(speedBetween(prev, e)) * datNext;
+    }
+  }
+  return weightedSum / (totalDat || 1);
 }
 /**
  * while the device speed may be lower then the script's max speed
  * the device doesn't have to actually reach it - it needs just enough so to reach the next peak fast enough
  */
 export function actionsRequiredMaxSpeed(actions: FunAction[]): speed {
-  if (actions.length < 2) return 0;
+  const len = actions.length;
+  if (len < 2) return 0;
 
-  const requiredSpeeds: [speed, ms][] = [];
-
+  let maxSpeed = 0;
   let nextPeakIndex = 0;
-  for (let i = 0; i < actions.length; i++) {
-    const a = actions[i];
+  for (let i = 0; i < len; i++) {
     if (nextPeakIndex === i) {
-      // Find next peak
-      nextPeakIndex = actions.findIndex(
-        (action, idx) => idx > i && isPeak(actions, idx) !== 0,
-      );
+      nextPeakIndex = -1;
+      for (let k = i + 1; k < len; k++) {
+        if (isPeak(actions, k) !== 0) {
+          nextPeakIndex = k;
+          break;
+        }
+      }
       if (nextPeakIndex === -1) break;
     }
+    const a = actions[i];
     const nextPeak = actions[nextPeakIndex];
     if (!nextPeak) break;
-    requiredSpeeds.push([
-      Math.abs(speedBetween(a, nextPeak)),
-      nextPeak.at - a.at,
-    ]);
+    if (nextPeak.at - a.at >= 50) {
+      const s = Math.abs(speedBetween(a, nextPeak));
+      if (s > maxSpeed) maxSpeed = s;
+    }
   }
 
-  // sort by speed descending
-  const sorted = requiredSpeeds.sort((a, b) => a[0] - b[0]).reverse();
-
-  // return speed that is active for at least 50ms
-  return sorted.find((e) => e[1] >= 50)?.[0] ?? 0;
+  return maxSpeed;
 }
 
 /**

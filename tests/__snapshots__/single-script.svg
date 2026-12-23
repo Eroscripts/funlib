@@ -16,15 +16,7 @@
     <rect class="funsvg-bg-graph" x="46" width="644" y="20" height="32" fill="url(#funsvg-grad--10-0)" opacity="0.2"></rect>
   </g>
   <g class="funsvg-lines" transform="translate(46, 20)" stroke-width="0.5" fill="none" stroke-linecap="round">
-    <path d="M 0.5 8.25 L 64.8 23.75" stroke="#e8bd00"></path>
-    <path d="M 64.8 23.75 L 129.1 8.25" stroke="#e8bd00"></path>
-    <path d="M 129.1 8.25 L 193.4 23.75" stroke="#e8bd00"></path>
-    <path d="M 193.4 23.75 L 257.7 8.25" stroke="#e8bd00"></path>
-    <path d="M 257.7 8.25 L 322 23.75" stroke="#e8bd00"></path>
-    <path d="M 322 23.75 L 386.3 8.25" stroke="#e8bd00"></path>
-    <path d="M 386.3 8.25 L 450.6 23.75" stroke="#e8bd00"></path>
-    <path d="M 450.6 23.75 L 514.9 8.25" stroke="#e8bd00"></path>
-    <path d="M 514.9 8.25 L 579.2 23.75" stroke="#e8bd00"></path>
+    <path d="M 0.5 8.25 L 64.8 23.75 L 129.1 8.25 L 193.4 23.75 L 257.7 8.25 L 322 23.75 L 386.3 8.25 L 450.6 23.75 L 514.9 8.25 L 579.2 23.75" stroke="#e8bd00"></path>
   </g>
   <g class="funsvg-titles">
     <g class="funsvg-titles-halo" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent">

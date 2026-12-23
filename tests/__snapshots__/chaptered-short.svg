@@ -15,46 +15,7 @@
     <rect class="funsvg-bg-graph" x="46" width="644" y="30" height="32" fill="url(#funsvg-grad--41-0)" opacity="0.2"></rect>
   </g>
   <g class="funsvg-lines" transform="translate(46, 30)" stroke-width="0.5" fill="none" stroke-linecap="round">
-    <path d="M 0.5 8.25 L 16.57 23.75" stroke="#00f6ff"></path>
-    <path d="M 16.57 23.75 L 32.65 8.25" stroke="#00f6ff"></path>
-    <path d="M 32.65 8.25 L 48.73 23.75" stroke="#00f6ff"></path>
-    <path d="M 48.73 23.75 L 64.8 8.25" stroke="#00f6ff"></path>
-    <path d="M 64.8 8.25 L 80.88 23.75" stroke="#00f6ff"></path>
-    <path d="M 80.88 23.75 L 96.95 8.25" stroke="#00f6ff"></path>
-    <path d="M 96.95 8.25 L 113.02 23.75" stroke="#00f6ff"></path>
-    <path d="M 113.02 23.75 L 129.1 8.25" stroke="#00f6ff"></path>
-    <path d="M 129.1 8.25 L 145.18 23.75" stroke="#00f6ff"></path>
-    <path d="M 145.18 23.75 L 161.25 8.25" stroke="#00f6ff"></path>
-    <path d="M 161.25 8.25 L 177.33 23.75" stroke="#00f6ff"></path>
-    <path d="M 177.33 23.75 L 193.4 8.25" stroke="#00f6ff"></path>
-    <path d="M 193.4 8.25 L 209.47 23.75" stroke="#00f6ff"></path>
-    <path d="M 209.47 23.75 L 225.55 8.25" stroke="#00f6ff"></path>
-    <path d="M 225.55 8.25 L 241.63 23.75" stroke="#00f6ff"></path>
-    <path d="M 241.63 23.75 L 257.7 8.25" stroke="#00f6ff"></path>
-    <path d="M 257.7 8.25 L 273.77 23.75" stroke="#00f6ff"></path>
-    <path d="M 273.77 23.75 L 289.85 8.25" stroke="#00f6ff"></path>
-    <path d="M 289.85 8.25 L 305.93 23.75" stroke="#00f6ff"></path>
-    <path d="M 305.93 23.75 L 322 8.25" stroke="#00f6ff"></path>
-    <path d="M 322 8.25 L 338.07 23.75" stroke="#00f6ff"></path>
-    <path d="M 338.07 23.75 L 354.15 8.25" stroke="#00f6ff"></path>
-    <path d="M 354.15 8.25 L 370.22 23.75" stroke="#00f6ff"></path>
-    <path d="M 370.22 23.75 L 386.3 8.25" stroke="#00f6ff"></path>
-    <path d="M 386.3 8.25 L 402.38 23.75" stroke="#00f6ff"></path>
-    <path d="M 402.38 23.75 L 418.45 8.25" stroke="#00f6ff"></path>
-    <path d="M 418.45 8.25 L 434.53 23.75" stroke="#00f6ff"></path>
-    <path d="M 434.53 23.75 L 450.6 8.25" stroke="#00f6ff"></path>
-    <path d="M 450.6 8.25 L 466.68 23.75" stroke="#00f6ff"></path>
-    <path d="M 466.68 23.75 L 482.75 8.25" stroke="#00f6ff"></path>
-    <path d="M 482.75 8.25 L 498.82 23.75" stroke="#00f6ff"></path>
-    <path d="M 498.82 23.75 L 514.9 8.25" stroke="#00f6ff"></path>
-    <path d="M 514.9 8.25 L 530.98 23.75" stroke="#00f6ff"></path>
-    <path d="M 530.98 23.75 L 547.05 8.25" stroke="#00f6ff"></path>
-    <path d="M 547.05 8.25 L 563.13 23.75" stroke="#00f6ff"></path>
-    <path d="M 563.13 23.75 L 579.2 8.25" stroke="#00f6ff"></path>
-    <path d="M 579.2 8.25 L 595.27 23.75" stroke="#00f6ff"></path>
-    <path d="M 595.27 23.75 L 611.35 8.25" stroke="#00f6ff"></path>
-    <path d="M 611.35 8.25 L 627.42 23.75" stroke="#00f6ff"></path>
-    <path d="M 627.42 23.75 L 643.5 8.25" stroke="#00f6ff"></path>
+    <path d="M 0.5 8.25 L 16.57 23.75 L 32.65 8.25 L 48.73 23.75 L 64.8 8.25 L 80.88 23.75 L 96.95 8.25 L 113.03 23.75 L 129.1 8.25 L 145.18 23.75 L 161.25 8.25 L 177.32 23.75 L 193.4 8.25 L 209.47 23.75 L 225.55 8.25 L 241.63 23.75 L 257.7 8.25 L 273.77 23.75 L 289.85 8.25 L 305.93 23.75 L 322 8.25 L 338.07 23.75 L 354.15 8.25 L 370.23 23.75 L 386.3 8.25 L 402.38 23.75 L 418.45 8.25 L 434.52 23.75 L 450.6 8.25 L 466.68 23.75 L 482.75 8.25 L 498.82 23.75 L 514.9 8.25 L 530.98 23.75 L 547.05 8.25 L 563.13 23.75 L 579.2 8.25 L 595.27 23.75 L 611.35 8.25 L 627.42 23.75 L 643.5 8.25" stroke="#00f6ff"></path>
   </g>
   <g class="funsvg-titles">
     <g class="funsvg-titles-halo" stroke="white" opacity="0.5" paint-order="stroke fill markers" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round" fill="transparent">
