@@ -239,6 +239,20 @@ function axisBadgeTitle(itemKeyStr: string, idx: number, axis: string): string {
   return badge ? `${axis} (${badge.avgSpeed} avg speed)` : axis;
 }
 
+function itemRowStyle(depth: number, key: string, hasCheckbox: boolean) {
+  const padLeft = depth * 18 + 10;
+  const bg = waveformBgs.value[key];
+  if (!bg) return { paddingLeft: `${padLeft}px` };
+  const bgOffset = padLeft + (hasCheckbox ? 38 : 18);
+  return {
+    paddingLeft: `${padLeft}px`,
+    backgroundImage: bg,
+    backgroundPosition: `${bgOffset}px 0`,
+    backgroundSize: `calc(100% - ${bgOffset}px) 100%`,
+    backgroundRepeat: "no-repeat",
+  };
+}
+
 function collectUnusedFolderPaths(
   node: FolderNode,
   out: string[] = [],
@@ -727,13 +741,15 @@ function baseName(path: string): string {
                     : 'hover:bg-accent/30',
                   excludedItems.has(row.key) ? 'opacity-50' : '',
                 ]"
-                :style="{
-                  paddingLeft: `${row.depth * 18 + 10}px`,
-                  backgroundImage: waveformBgs[row.key],
-                  backgroundPosition: `${row.depth * 18 + 10}px 0`,
-                  backgroundSize: `calc(100% - ${row.depth * 18 + 10}px) 100%`,
-                  backgroundRepeat: 'no-repeat',
-                }"
+                :style="
+                  itemRowStyle(
+                    row.depth,
+                    row.key,
+                    row.item.kind === 'merged' ||
+                      row.item.kind === 'reformat' ||
+                      row.item.kind === 'error',
+                  )
+                "
                 @click="row.expandable && toggleInSet('items', row.key)"
               >
                 <span
