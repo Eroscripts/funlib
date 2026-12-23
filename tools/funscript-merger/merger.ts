@@ -1,6 +1,8 @@
 import { downloadZip } from "client-zip";
 import { Funscript } from "../../src/index";
-import { axisLikes } from "../../src/utils/converter";
+import { axisLikes, speedToHexCached } from "../../src/utils/converter";
+import { actionsAverageSpeed } from "../../src/utils/manipulations";
+import { absSpeedBetween } from "../../src/utils/misc";
 
 export type OutputVersion = "1.1" | "2.0";
 export type MissingStrokeMode = "error" | "empty-base" | "leave";
@@ -43,6 +45,7 @@ export interface UntouchedGroup {
   title: string;
   sourcePaths: string[];
   axes: string[];
+  script?: Funscript;
 }
 
 export interface ErrorGroup {
@@ -258,6 +261,7 @@ export function buildMergePlan(
           title: file.title,
           sourcePaths: [originalPath],
           axes,
+          script,
         });
       }
     } else {
@@ -307,6 +311,7 @@ export function buildMergePlan(
           title: firstFile.title,
           sourcePaths,
           axes: [only.script.channel || "stroke"],
+          script: only.script,
         });
       }
       continue;
@@ -709,6 +714,115 @@ export function flattenFileTree(
     walk(root, 0);
   }
   return rows;
+}
+
+export function getScriptSpeedBadge(script: Funscript): {
+  avgSpeed: number;
+  color: string;
+} {
+  const avgSpeed = Math.round(actionsAverageSpeed(script.actions));
+  return { avgSpeed, color: speedToHexCached(avgSpeed) };
+}
+
+export function buildWaveformBgUrl(script: Funscript): string {
+  const actions = script.actions;
+  if (actions.length < 2) return "";
+  const duration = actions[actions.length - 1].at;
+  if (duration <= 0) return "";
+
+  const W = 240;
+  const H = 28;
+  const pad = 2;
+  const yOf = (pos: number) =>
+    +(((100 - pos) / 100) * (H - pad * 2) + pad).toFixed(1);
+
+  const byColor = new Map<string, string[]>();
+  const addSeg = (color: string, d: string) => {
+    const list = byColor.get(color);
+    if (list) list.push(d);
+    else byColor.set(color, [d]);
+  };
+
+  // Sample speed heatmap stops across ~24 slices
+  const stopCount = 24;
+  const sliceSpeed = new Float64Array(stopCount);
+  const sliceWeight = new Float64Array(stopCount);
+
+  if (actions.length <= W) {
+    for (let i = 1; i < actions.length; i++) {
+      const a = actions[i - 1];
+      const b = actions[i];
+      const dt = b.at - a.at;
+      if (dt <= 0) continue;
+      const speed = absSpeedBetween(a, b);
+      const x1 = +((a.at / duration) * W).toFixed(1);
+      const x2 = +((b.at / duration) * W).toFixed(1);
+      addSeg(
+        speedToHexCached(speed),
+        `M${x1} ${yOf(a.pos)}L${x2} ${yOf(b.pos)}`,
+      );
+      const si = Math.min(
+        stopCount - 1,
+        Math.floor((((a.at + b.at) * 0.5) / duration) * stopCount),
+      );
+      sliceSpeed[si] += speed * dt;
+      sliceWeight[si] += dt;
+    }
+  } else {
+    const minP = new Float32Array(W).fill(101);
+    const maxP = new Float32Array(W).fill(-1);
+    const spdSum = new Float64Array(W);
+    const spdCnt = new Uint32Array(W);
+    for (let i = 1; i < actions.length; i++) {
+      const a = actions[i - 1];
+      const b = actions[i];
+      const dt = b.at - a.at;
+      if (dt <= 0) continue;
+      const speed = absSpeedBetween(a, b);
+      const bi = Math.min(W - 1, Math.floor((b.at / duration) * W));
+      if (b.pos < minP[bi]) minP[bi] = b.pos;
+      if (b.pos > maxP[bi]) maxP[bi] = b.pos;
+      if (a.pos < minP[bi]) minP[bi] = a.pos;
+      if (a.pos > maxP[bi]) maxP[bi] = a.pos;
+      spdSum[bi] += speed;
+      spdCnt[bi]++;
+      const si = Math.min(
+        stopCount - 1,
+        Math.floor((((a.at + b.at) * 0.5) / duration) * stopCount),
+      );
+      sliceSpeed[si] += speed * dt;
+      sliceWeight[si] += dt;
+    }
+    for (let x = 0; x < W; x++) {
+      if (spdCnt[x] === 0) continue;
+      const color = speedToHexCached(spdSum[x] / spdCnt[x]);
+      const y1 = yOf(maxP[x]);
+      const y2 = yOf(minP[x]);
+      addSeg(
+        color,
+        `M${x} ${y1}L${x} ${y2 === y1 ? +(y1 + 0.6).toFixed(1) : y2}`,
+      );
+    }
+  }
+
+  if (byColor.size === 0) return "";
+
+  const stops: string[] = [];
+  for (let i = 0; i < stopCount; i++) {
+    const off = Math.round((i / (stopCount - 1)) * 100);
+    const spd = sliceWeight[i] > 0 ? sliceSpeed[i] / sliceWeight[i] : 0;
+    const op = spd >= 100 ? "" : ` stop-opacity="${(spd / 100).toFixed(2)}"`;
+    stops.push(
+      `<stop offset="${off}%" stop-color="${speedToHexCached(spd)}"${op}/>`,
+    );
+  }
+
+  const paths = Array.from(byColor.entries())
+    .map(([c, ds]) => `<path d="${ds.join("")}" stroke="${c}"/>`)
+    .join("");
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="g">${stops.join("")}</linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)" opacity="0.11"/><g fill="none" stroke-width="1.1" stroke-linecap="round" opacity="0.28">${paths}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
 export function formatBackupFilename(now = new Date()): string {

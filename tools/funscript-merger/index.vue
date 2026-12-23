@@ -24,7 +24,8 @@
 </head>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
+import type { Funscript } from "../../src/index";
 import type {
   FolderNode,
   InputScriptFile,
@@ -37,8 +38,10 @@ import {
   applyPlanInPlace,
   buildFileTree,
   buildMergePlan,
+  buildWaveformBgUrl,
   flattenFileTree,
   getDroppedDirectoryHandle,
+  getScriptSpeedBadge,
   itemKey,
   readDirectoryHandle,
 } from "./merger";
@@ -63,6 +66,37 @@ const busy = ref(false);
 const statusText = ref("");
 const errorText = ref("");
 const resultBanner = ref("");
+const waveformBgs = ref<Record<string, string>>({});
+const axisBadges = ref<Record<string, { avgSpeed: number; color: string }>>({});
+
+let bgJobId = 0;
+let bgCancel: (() => void) | null = null;
+
+function scheduleIdle(cb: () => void): () => void {
+  const ric = (
+    window as unknown as {
+      requestIdleCallback?: (
+        fn: () => void,
+        opts?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }
+  ).requestIdleCallback;
+  if (typeof ric === "function") {
+    const id = ric(cb, { timeout: 120 });
+    return () =>
+      (
+        window as unknown as { cancelIdleCallback?: (id: number) => void }
+      ).cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(cb, 24);
+  return () => window.clearTimeout(id);
+}
+
+onUnmounted(() => {
+  bgJobId++;
+  bgCancel?.();
+});
 
 const plan = computed(() =>
   buildMergePlan(files.value, {
@@ -118,6 +152,92 @@ const visibleRows = computed(() =>
     sourceLabel.value || undefined,
   ),
 );
+
+watch(
+  plan,
+  (nextPlan) => {
+    bgJobId++;
+    bgCancel?.();
+    bgCancel = null;
+    waveformBgs.value = {};
+    axisBadges.value = {};
+    const jobId = bgJobId;
+
+    const queue: {
+      key: string;
+      badgeKey?: string;
+      script: Funscript;
+    }[] = [];
+    for (const item of nextPlan.items) {
+      if (item.kind === "error" || !item.script) continue;
+      const key = itemKey(item);
+      queue.push({ key, badgeKey: `${key}:0`, script: item.script });
+      const channels = item.script.listChannels;
+      for (let ci = 0; ci < channels.length; ci++) {
+        const ch = channels[ci]!;
+        const badgeKey = `${key}:${ci + 1}`;
+        let srcKey = "";
+        if (item.kind === "merged") {
+          const chPath = ch.file?.filePath;
+          const match = chPath
+            ? item.removedPaths.find(
+                (p) => p.toLowerCase() === chPath.toLowerCase(),
+              )
+            : undefined;
+          if (match) srcKey = `${key}:src:${match}`;
+        }
+        queue.push({ key: srcKey, badgeKey, script: ch });
+      }
+    }
+
+    let cursor = 0;
+    const step = () => {
+      if (jobId !== bgJobId || cursor >= queue.length) return;
+      const bgBatch: Record<string, string> = {};
+      const badgeBatch: Record<string, { avgSpeed: number; color: string }> =
+        {};
+      const end = Math.min(cursor + 3, queue.length);
+      for (; cursor < end; cursor++) {
+        const entry = queue[cursor]!;
+        if (entry.key) {
+          const url = buildWaveformBgUrl(entry.script);
+          if (url) bgBatch[entry.key] = url;
+        }
+        if (entry.badgeKey && entry.script.actions.length >= 2) {
+          badgeBatch[entry.badgeKey] = getScriptSpeedBadge(entry.script);
+        }
+      }
+      if (Object.keys(bgBatch).length > 0) {
+        waveformBgs.value = { ...waveformBgs.value, ...bgBatch };
+      }
+      if (Object.keys(badgeBatch).length > 0) {
+        axisBadges.value = { ...axisBadges.value, ...badgeBatch };
+      }
+      if (cursor < queue.length) {
+        bgCancel = scheduleIdle(step);
+      }
+    };
+
+    if (queue.length > 0) {
+      bgCancel = scheduleIdle(step);
+    }
+  },
+  { immediate: true },
+);
+
+function axisBadgeStyle(itemKeyStr: string, idx: number) {
+  const badge = axisBadges.value[`${itemKeyStr}:${idx}`];
+  if (!badge) return undefined;
+  return {
+    backgroundColor: `color-mix(in srgb, ${badge.color} 22%, transparent)`,
+    borderColor: `color-mix(in srgb, ${badge.color} 55%, transparent)`,
+  };
+}
+
+function axisBadgeTitle(itemKeyStr: string, idx: number, axis: string): string {
+  const badge = axisBadges.value[`${itemKeyStr}:${idx}`];
+  return badge ? `${axis} (${badge.avgSpeed} avg speed)` : axis;
+}
 
 function collectUnusedFolderPaths(
   node: FolderNode,
@@ -607,7 +727,12 @@ function baseName(path: string): string {
                     : 'hover:bg-accent/30',
                   excludedItems.has(row.key) ? 'opacity-50' : '',
                 ]"
-                :style="{ paddingLeft: `${row.depth * 18 + 10}px` }"
+                :style="{
+                  paddingLeft: `${row.depth * 18 + 10}px`,
+                  backgroundImage: waveformBgs[row.key],
+                  backgroundSize: '100% 100%',
+                  backgroundRepeat: 'no-repeat',
+                }"
                 @click="row.expandable && toggleInSet('items', row.key)"
               >
                 <span
@@ -705,7 +830,9 @@ function baseName(path: string): string {
                   <span
                     v-for="(axis, idx) in row.item.axes"
                     :key="`${axis}-${idx}`"
-                    class="rounded border border-border bg-background px-1.5 py-0.2 text-xs text-muted-foreground"
+                    class="min-w-14 rounded border border-border bg-background px-1.5 py-0.2 text-center text-xs text-foreground/80"
+                    :style="axisBadgeStyle(row.key, idx)"
+                    :title="axisBadgeTitle(row.key, idx, axis)"
                   >
                     {{ axis }}
                   </span>
@@ -725,7 +852,12 @@ function baseName(path: string): string {
             <div
               v-if="row.kind === 'source'"
               class="flex items-center gap-1.5 py-0.5 pr-3 text-xs text-muted-foreground"
-              :style="{ paddingLeft: `${row.depth * 18 + 26}px` }"
+              :style="{
+                paddingLeft: `${row.depth * 18 + 26}px`,
+                backgroundImage: waveformBgs[row.key],
+                backgroundSize: '100% 100%',
+                backgroundRepeat: 'no-repeat',
+              }"
             >
               <span
                 class="shrink-0 opacity-60"
