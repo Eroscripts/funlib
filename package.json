@@ -31,6 +31,7 @@
   ],
   "scripts": {
     "build:html": "bun tools/funscript-preview/build.ts",
+    "build:merger": "visle build tools/funscript-merger --single-file --out ../../docs/merger",
     "build:iife": "bun build src/iife.ts --target browser --outdir dist --format iife",
     "build:esm": "bun build src/index.ts --target browser --outfile dist/funlib.js --format esm",
     "build:dts": "bunx dts-bundle-generator -o dist/funlib.d.ts src/index.ts",
@@ -40,12 +41,12 @@
   "peerDependencies": {
     "typescript": "^5"
   },
-  "dependencies": {
-    "jszip": "^3.10.1"
-  },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/w3c-web-serial": "latest",
     "dts-bundle-generator": "latest"
+  },
+  "dependencies": {
+    "client-zip": "^2.6.0"
   }
 }

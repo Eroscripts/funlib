@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { parseArgs } from "node:util";
-import JSZip from "jszip";
+import { downloadZip } from "client-zip";
 import { Funscript } from "./index";
 
 const { values, positionals } = parseArgs({
@@ -132,17 +132,19 @@ async function mergeCommand(
   const timestamp = now.toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const zipPath = `${folder}/.processed-${timestamp}.zip`;
 
-  const zip = new JSZip();
+  const zipEntries: { name: string; input: string }[] = [];
 
   // Add all original files to zip
   for (const filePath of files) {
     const content = await Bun.file(filePath).text();
     const fileName = filePath.split(/[\\/]/).pop()!;
-    zip.file(fileName, content);
+    zipEntries.push({ name: fileName, input: content });
   }
 
   // Generate and write zip
-  const zipContent = await zip.generateAsync({ type: "nodebuffer" });
+  const zipContent = await downloadZip(zipEntries, {
+    compress: true,
+  }).arrayBuffer();
   if (!dryRun) {
     await Bun.write(zipPath, zipContent);
   }
